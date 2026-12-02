@@ -278,6 +278,8 @@ class SheetsManager:
                             "role": str(r.get("Role", "")).strip(),
                             "status": str(r.get("Status", "")).strip(),
                             "job_url": str(r.get("Job URL", "")).strip(),
+                            "pdf_path": str(r.get("Tailored PDF Path", "")).strip(),
+                            "match_score": str(r.get("Match Score", "")).strip(),
                         })
                 return tracked
             except Exception as e:
@@ -296,6 +298,8 @@ class SheetsManager:
                             "role": r.get("Role", "").strip(),
                             "status": r.get("Status", "").strip(),
                             "job_url": r.get("Job URL", "").strip(),
+                            "pdf_path": r.get("Tailored PDF Path", "").strip(),
+                            "match_score": r.get("Match Score", "").strip(),
                         })
 
         return tracked
