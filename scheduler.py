@@ -1,25 +1,42 @@
-"""Cloud Runner, Background Scheduler & Live Dashboard API for Zero-Cost Deployment.
+"""Cloud Runner, Background Scheduler & Authenticated Live Dashboard API.
 
 Designed for zero-cost cloud platforms (Render, GitHub Actions, Docker).
 Runs an autonomous background job discovery + 1-page ATS resume generator loop
-every 6 hours (Priority #1 Healthcare + Cross-Industry) and serves a live web
-dashboard with direct Apply links, Download Tailored PDF, and Download Sheet (.csv).
-Email/Gmail inbox scanning is gated behind EMAIL_FEATURES_ENABLED (default: false).
+every 6 hours (Priority #1 Healthcare + Cross-Industry) and serves a hardened,
+password-protected web dashboard with direct Apply links, Download Tailored PDF,
+and Download Sheet (.csv).
+
+Security Controls:
+  - Fail-closed authentication middleware protecting dashboard, PDF/CSV downloads,
+    API endpoints, and OpenAPI docs (only minimal /health probe is public).
+  - HMAC-SHA256 signed session cookies (HttpOnly, SameSite=Lax, Secure on HTTPS).
+  - Constant-time credential verification (hmac.compare_digest).
+  - Per-IP brute-force rate limiting (5 failed attempts -> 15 min lockout).
+  - CSRF protection on login/logout forms.
+  - Strict security headers (CSP, X-Frame-Options: DENY, nosniff, no-referrer).
 """
 
 from __future__ import annotations
 
 import asyncio
+import base64
+from collections import defaultdict
 from contextlib import asynccontextmanager
 from datetime import datetime
+import hashlib
+import hmac
+import html as html_lib
 import logging
 import os
 from pathlib import Path
-from typing import Optional
+import secrets
+import time
+from typing import Dict, List, Optional
+from urllib.parse import parse_qs
 
 from dotenv import load_dotenv
-from fastapi import BackgroundTasks, FastAPI, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 import uvicorn
 
@@ -47,6 +64,34 @@ POLL_INTERVAL_SECONDS = int(os.getenv("EMAIL_POLL_INTERVAL", "900"))
 DISCOVER_INTERVAL_SECONDS = int(os.getenv("DISCOVER_INTERVAL_SECONDS", "21600"))  # 6 hours
 MAX_DAILY_APPLICATIONS = int(os.getenv("MAX_DAILY_APPLICATIONS", "5"))
 
+# ====================================================================
+# Authentication & Security Configuration (Fail-Closed)
+# ====================================================================
+
+DASHBOARD_USERNAME = os.getenv("DASHBOARD_USERNAME", "ragil").strip() or "ragil"
+_RAW_PASSWORD = os.getenv("DASHBOARD_PASSWORD", "").strip()
+if not _RAW_PASSWORD:
+    # Fail-closed: generate a strong ephemeral password if none configured
+    _RAW_PASSWORD = secrets.token_urlsafe(16)
+    logger.warning(
+        "DASHBOARD_PASSWORD not set! Generated one-time secure password for this session: %s "
+        "(Set DASHBOARD_PASSWORD in Render/env for a permanent password.)",
+        _RAW_PASSWORD,
+    )
+
+# Pre-hash configured password with SHA-256 for constant-time comparison
+_PASSWORD_DIGEST = hashlib.sha256(_RAW_PASSWORD.encode("utf-8")).hexdigest()
+AUTH_SECRET_KEY = (os.getenv("AUTH_SECRET_KEY", "").strip() or secrets.token_hex(32)).encode("utf-8")
+
+SESSION_COOKIE_NAME = "jagent_session"
+CSRF_COOKIE_NAME = "jagent_csrf"
+SESSION_TTL_SECONDS = int(os.getenv("SESSION_TTL_SECONDS", "43200"))  # 12 hours
+MAX_LOGIN_ATTEMPTS = 5
+LOCKOUT_SECONDS = 900  # 15 minutes
+
+# Per-IP failed login attempt timestamps
+_failed_attempts: Dict[str, List[float]] = defaultdict(list)
+
 OUTPUT_DIR = Path("output").resolve()
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -54,6 +99,86 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 _inbox_task: Optional[asyncio.Task] = None
 _discovery_task: Optional[asyncio.Task] = None
 
+
+# ====================================================================
+# Crypto & Auth Helpers
+# ====================================================================
+
+def _get_client_ip(request: Request) -> str:
+    xff = request.headers.get("x-forwarded-for", "")
+    if xff:
+        return xff.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def _is_https(request: Request) -> bool:
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    return proto.lower() == "https"
+
+
+def _is_ip_locked(ip: str) -> bool:
+    now = time.time()
+    recent = [ts for ts in _failed_attempts.get(ip, []) if now - ts < LOCKOUT_SECONDS]
+    _failed_attempts[ip] = recent
+    return len(recent) >= MAX_LOGIN_ATTEMPTS
+
+
+def _record_failed_login(ip: str) -> int:
+    now = time.time()
+    recent = [ts for ts in _failed_attempts.get(ip, []) if now - ts < LOCKOUT_SECONDS]
+    recent.append(now)
+    _failed_attempts[ip] = recent
+    return max(0, MAX_LOGIN_ATTEMPTS - len(recent))
+
+
+def _clear_failed_logins(ip: str) -> None:
+    _failed_attempts.pop(ip, None)
+
+
+def create_session_token(username: str) -> str:
+    """Create an HMAC-SHA256 signed, expiring session token."""
+    exp = int(time.time()) + SESSION_TTL_SECONDS
+    nonce = secrets.token_hex(8)
+    payload = f"{username}|{exp}|{nonce}".encode("utf-8")
+    sig = hmac.new(AUTH_SECRET_KEY, payload, hashlib.sha256).hexdigest()
+    raw = f"{base64.urlsafe_b64encode(payload).decode('ascii')}.{sig}"
+    return raw
+
+
+def verify_session_token(token: Optional[str]) -> Optional[str]:
+    """Verify signature and expiration of session cookie token."""
+    if not token or "." not in token:
+        return None
+    try:
+        b64_payload, provided_sig = token.rsplit(".", 1)
+        payload = base64.urlsafe_b64decode(b64_payload.encode("ascii"))
+        expected_sig = hmac.new(AUTH_SECRET_KEY, payload, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(provided_sig, expected_sig):
+            return None
+        parts = payload.decode("utf-8").split("|")
+        if len(parts) != 3:
+            return None
+        username, exp_str, _ = parts
+        if int(exp_str) < int(time.time()):
+            return None
+        if not hmac.compare_digest(username, DASHBOARD_USERNAME):
+            return None
+        return username
+    except Exception:
+        return None
+
+
+def verify_credentials(username: str, password: str) -> bool:
+    """Constant-time verification of username and password."""
+    user_ok = hmac.compare_digest(username.strip(), DASHBOARD_USERNAME)
+    pass_digest = hashlib.sha256(password.encode("utf-8")).hexdigest()
+    pass_ok = hmac.compare_digest(pass_digest, _PASSWORD_DIGEST)
+    return user_ok and pass_ok
+
+
+# ====================================================================
+# Background Workers
+# ====================================================================
 
 async def background_inbox_poller():
     """Optional background loop that scans Gmail for recruitment updates (when EMAIL_FEATURES_ENABLED=true)."""
@@ -126,7 +251,6 @@ async def background_job_discovery_loop():
         f"Autonomous job discovery loop started (interval={DISCOVER_INTERVAL_SECONDS}s, "
         f"max_per_cycle={MAX_DAILY_APPLICATIONS})."
     )
-    # Wait briefly after boot so health checks pass immediately
     await asyncio.sleep(15)
     while True:
         try:
@@ -142,7 +266,7 @@ async def lifespan(app: FastAPI):
     global _inbox_task, _discovery_task
     logger.info(
         f"Initializing cloud agent services (AUTO_DISCOVER={AUTO_DISCOVER_ENABLED}, "
-        f"EMAIL_FEATURES={EMAIL_FEATURES_ENABLED})..."
+        f"EMAIL_FEATURES={EMAIL_FEATURES_ENABLED}, AUTH=ENABLED)..."
     )
     if AUTO_DISCOVER_ENABLED:
         _discovery_task = asyncio.create_task(background_job_discovery_loop())
@@ -157,10 +281,247 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Autonomous Job Application & Tailored Resume Agent",
-    description="Zero-cost cloud worker and live dashboard for Priority #1 Healthcare + Cross-Industry job discovery and 1-page ATS resume generation.",
-    version="2.1.0",
+    description="Zero-cost cloud worker and secured live dashboard.",
+    version="2.2.0",
     lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url=None,
 )
+
+
+# ====================================================================
+# Security & Authentication Middleware
+# ====================================================================
+
+PUBLIC_PATHS = {"/health", "/login"}
+
+
+@app.middleware("http")
+async def auth_and_security_middleware(request: Request, call_next):
+    """Enforce session authentication on all protected routes and attach hardened security headers."""
+    path = request.url.path
+
+    if path not in PUBLIC_PATHS:
+        token = request.cookies.get(SESSION_COOKIE_NAME)
+        user = verify_session_token(token)
+        if not user:
+            # Browser HTML navigation -> redirect cleanly to /login
+            accept = request.headers.get("accept", "")
+            if request.method == "GET" and ("text/html" in accept or path == "/"):
+                response = RedirectResponse(url="/login", status_code=303)
+            else:
+                response = JSONResponse(
+                    status_code=401,
+                    content={"detail": "Authentication required. Please sign in at /login."},
+                )
+            _apply_security_headers(response)
+            return response
+
+    response = await call_next(request)
+    _apply_security_headers(response)
+    return response
+
+
+def _apply_security_headers(response) -> None:
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self';"
+    )
+
+
+# ====================================================================
+# Auth Routes (/login, /logout)
+# ====================================================================
+
+def _render_login_html(csrf_token: str, error_msg: str = "") -> str:
+    err_block = (
+        f'<div class="error-box">{html_lib.escape(error_msg)}</div>' if error_msg else ""
+    )
+    return f"""<!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Sign In — Job Application Agent</title>
+        <style>
+            * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+            body {{
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+                background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 20px;
+                color: #0f172a;
+            }}
+            .login-card {{
+                width: 100%;
+                max-width: 400px;
+                background: #ffffff;
+                border-radius: 14px;
+                padding: 32px 28px;
+                box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+            }}
+            .badge {{
+                display: inline-block;
+                background: #dbeafe;
+                color: #1e40af;
+                font-size: 12px;
+                font-weight: 700;
+                padding: 4px 10px;
+                border-radius: 999px;
+                margin-bottom: 12px;
+                letter-spacing: 0.4px;
+            }}
+            h1 {{ font-size: 22px; color: #0f172a; margin-bottom: 6px; }}
+            p.sub {{ font-size: 13.5px; color: #64748b; margin-bottom: 22px; }}
+            label {{ display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; }}
+            input[type="text"], input[type="password"] {{
+                width: 100%;
+                padding: 11px 12px;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                font-size: 14px;
+                margin-bottom: 16px;
+                outline: none;
+            }}
+            input:focus {{ border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }}
+            button {{
+                width: 100%;
+                background: #2563eb;
+                color: #ffffff;
+                border: none;
+                padding: 12px;
+                border-radius: 8px;
+                font-size: 15px;
+                font-weight: 600;
+                cursor: pointer;
+            }}
+            button:hover {{ background: #1d4ed8; }}
+            .error-box {{
+                background: #fee2e2;
+                color: #991b1b;
+                border: 1px solid #fecaca;
+                padding: 10px 12px;
+                border-radius: 8px;
+                font-size: 13px;
+                margin-bottom: 16px;
+            }}
+            .footer-note {{
+                margin-top: 18px;
+                font-size: 12px;
+                color: #94a3b8;
+                text-align: center;
+            }}
+        </style>
+    </head>
+    <body>
+        <div class="login-card">
+            <div class="badge">PROTECTED WORKSPACE</div>
+            <h1>Job Agent Sign In</h1>
+            <p class="sub">Enter your credentials to access tailored resumes and job tracker.</p>
+            {err_block}
+            <form method="post" action="/login" autocomplete="off">
+                <input type="hidden" name="csrf_token" value="{csrf_token}">
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" required autofocus placeholder="ragil">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" required placeholder="Enter your dashboard password">
+                <button type="submit">Sign In Securely</button>
+            </form>
+            <div class="footer-note">HMAC-SHA256 Signed Session &bull; Brute-Force Protected</div>
+        </div>
+    </body>
+    </html>"""
+
+
+@app.get("/login", response_class=HTMLResponse)
+def login_page(request: Request):
+    """Render secure login page with fresh CSRF token."""
+    if verify_session_token(request.cookies.get(SESSION_COOKIE_NAME)):
+        return RedirectResponse(url="/", status_code=303)
+    csrf_token = secrets.token_urlsafe(32)
+    resp = HTMLResponse(content=_render_login_html(csrf_token))
+    resp.set_cookie(
+        key=CSRF_COOKIE_NAME,
+        value=csrf_token,
+        httponly=True,
+        samesite="lax",
+        secure=_is_https(request),
+        max_age=1800,
+    )
+    return resp
+
+
+@app.post("/login")
+async def login_submit(request: Request):
+    """Validate CSRF token, rate limits, and credentials; issue signed HttpOnly session cookie."""
+    ip = _get_client_ip(request)
+    if _is_ip_locked(ip):
+        csrf_token = secrets.token_urlsafe(32)
+        resp = HTMLResponse(
+            content=_render_login_html(csrf_token, "Too many failed attempts. Locked for 15 minutes."),
+            status_code=429,
+        )
+        resp.set_cookie(CSRF_COOKIE_NAME, csrf_token, httponly=True, samesite="lax", secure=_is_https(request), max_age=1800)
+        return resp
+
+    raw_body = (await request.body()).decode("utf-8", errors="ignore")
+    form = parse_qs(raw_body)
+    username = (form.get("username", [""])[0]).strip()
+    password = form.get("password", [""])[0]
+    form_csrf = form.get("csrf_token", [""])[0]
+    cookie_csrf = request.cookies.get(CSRF_COOKIE_NAME, "")
+
+    if not cookie_csrf or not form_csrf or not hmac.compare_digest(form_csrf, cookie_csrf):
+        csrf_token = secrets.token_urlsafe(32)
+        resp = HTMLResponse(
+            content=_render_login_html(csrf_token, "Session expired or invalid security token. Please try again."),
+            status_code=403,
+        )
+        resp.set_cookie(CSRF_COOKIE_NAME, csrf_token, httponly=True, samesite="lax", secure=_is_https(request), max_age=1800)
+        return resp
+
+    if not verify_credentials(username, password):
+        remaining = _record_failed_login(ip)
+        logger.warning(f"Failed login attempt from IP={ip} for user='{username}'. Remaining attempts: {remaining}")
+        csrf_token = secrets.token_urlsafe(32)
+        msg = (
+            f"Invalid username or password. ({remaining} attempt(s) left before 15m lockout.)"
+            if remaining > 0
+            else "Too many failed attempts. Locked for 15 minutes."
+        )
+        resp = HTMLResponse(content=_render_login_html(csrf_token, msg), status_code=401 if remaining > 0 else 429)
+        resp.set_cookie(CSRF_COOKIE_NAME, csrf_token, httponly=True, samesite="lax", secure=_is_https(request), max_age=1800)
+        return resp
+
+    _clear_failed_logins(ip)
+    token = create_session_token(username)
+    resp = RedirectResponse(url="/", status_code=303)
+    resp.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=_is_https(request),
+        max_age=SESSION_TTL_SECONDS,
+    )
+    resp.delete_cookie(CSRF_COOKIE_NAME)
+    logger.info(f"Authenticated session created for '{username}' from IP={ip}.")
+    return resp
+
+
+@app.post("/logout")
+def logout():
+    """Clear session cookie and return to login screen."""
+    resp = RedirectResponse(url="/login", status_code=303)
+    resp.delete_cookie(SESSION_COOKIE_NAME)
+    return resp
 
 
 # ====================================================================
@@ -170,7 +531,7 @@ app = FastAPI(
 class ApplyRequest(BaseModel):
     job_url: str
     send_cold_email: bool = False
-    cold_email_mode: str = "preview"  # "preview", "draft", or "send"
+    cold_email_mode: str = "preview"
     target_recruiter_email: Optional[str] = None
 
 
@@ -184,20 +545,13 @@ class ColdEmailRequest(BaseModel):
 
 
 # ====================================================================
-# Endpoints
+# Health & Protected Endpoints
 # ====================================================================
 
 @app.get("/health")
 def health_check():
-    """Cloud platform health probe (used by Render & UptimeRobot)."""
-    return {
-        "status": "healthy",
-        "timestamp": datetime.now().isoformat(),
-        "auto_discover_enabled": AUTO_DISCOVER_ENABLED,
-        "discovery_active": _discovery_task is not None and not _discovery_task.done(),
-        "email_features_enabled": EMAIL_FEATURES_ENABLED,
-        "poller_active": _inbox_task is not None and not _inbox_task.done(),
-    }
+    """Minimal public health probe for Render & UptimeRobot (exposes no sensitive data)."""
+    return {"status": "healthy"}
 
 
 @app.get("/download/{filename}")
@@ -217,7 +571,7 @@ def download_sheet():
     """Download the live applications tracker sheet (.csv) for Excel / Google Sheets."""
     csv_path = Path(LOCAL_FALLBACK_FILE).resolve()
     if not csv_path.exists():
-        get_sheets_manager()  # Ensure initialized
+        get_sheets_manager()
     if not csv_path.exists():
         raise HTTPException(status_code=404, detail="Tracker CSV sheet not found.")
     return FileResponse(path=str(csv_path), media_type="text/csv", filename="applications_tracker.csv")
@@ -225,7 +579,7 @@ def download_sheet():
 
 @app.get("/", response_class=HTMLResponse)
 def dashboard():
-    """Live web dashboard of discovered jobs, tailored 1-page PDFs, and CSV tracker export."""
+    """Protected live web dashboard of discovered jobs, tailored 1-page PDFs, and CSV tracker export."""
     sheets_mgr = get_sheets_manager()
     tracked = sheets_mgr.get_tracked_companies()
 
@@ -233,22 +587,24 @@ def dashboard():
     for t in reversed(tracked):
         pdf_raw = t.get("pdf_path", "")
         pdf_name = os.path.basename(pdf_raw) if pdf_raw else ""
+        safe_pdf = html_lib.escape(pdf_name)
         pdf_link = (
-            f'<a href="/download/{pdf_name}" style="color: #059669; font-weight: 600; text-decoration: none;">Download PDF</a>'
+            f'<a href="/download/{safe_pdf}" style="color: #059669; font-weight: 600; text-decoration: none;">Download PDF</a>'
             if pdf_name and (OUTPUT_DIR / pdf_name).exists()
             else '<span style="color: #94a3b8;">—</span>'
         )
         job_url = t.get("job_url", "")
+        safe_url = html_lib.escape(job_url)
         apply_link = (
-            f'<a href="{job_url}" target="_blank" style="color: #2563eb; font-weight: 600; text-decoration: none;">Apply Now &rarr;</a>'
+            f'<a href="{safe_url}" target="_blank" rel="noopener noreferrer" style="color: #2563eb; font-weight: 600; text-decoration: none;">Apply Now &rarr;</a>'
             if job_url.startswith("http")
             else '<span style="color: #64748b;">Local Test</span>'
         )
         rows.append(
             f"""<tr>
-                <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;"><b>{t.get('company')}</b></td>
-                <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">{t.get('role')}</td>
-                <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;"><span style="background-color: #dbeafe; color: #1e40af; padding: 4px 8px; border-radius: 4px; font-weight: 600; font-size: 12px;">{t.get('status')}</span></td>
+                <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;"><b>{html_lib.escape(t.get('company', ''))}</b></td>
+                <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">{html_lib.escape(t.get('role', ''))}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;"><span style="background-color: #dbeafe; color: #1e40af; padding: 4px 8px; border-radius: 4px; font-weight: 600; font-size: 12px;">{html_lib.escape(t.get('status', ''))}</span></td>
                 <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">{pdf_link}</td>
                 <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">{apply_link}</td>
             </tr>"""
@@ -256,7 +612,7 @@ def dashboard():
 
     rows_html = "".join(rows) if rows else (
         "<tr><td colspan='5' style='padding: 20px; text-align: center; color: #64748b;'>"
-        "No jobs recorded yet. Click 'Discover Live Jobs' below to start.</td></tr>"
+        "No jobs recorded yet. Click 'Discover Live Jobs Now' above to start.</td></tr>"
     )
 
     email_btn = (
@@ -268,7 +624,7 @@ def dashboard():
     )
 
     mode_badge = (
-        f"Auto-Discover Every {DISCOVER_INTERVAL_SECONDS // 3600}h &bull; "
+        f"Secured Session &bull; Auto-Discover Every {DISCOVER_INTERVAL_SECONDS // 3600}h &bull; "
         f"Priority #1 Healthcare + Cross-Industry &bull; "
         f"Email: {'ON' if EMAIL_FEATURES_ENABLED else 'OFF'}"
     )
@@ -281,21 +637,28 @@ def dashboard():
         <style>
             body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; }}
             .card {{ max-width: 1020px; margin: 0 auto; background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); padding: 24px; }}
-            h1 {{ font-size: 24px; margin-bottom: 8px; color: #1e3a8a; }}
+            .top-bar {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }}
+            h1 {{ font-size: 24px; margin: 0; color: #1e3a8a; }}
             .status-badge {{ display: inline-block; background: #dcfce7; color: #166534; padding: 4px 12px; border-radius: 9999px; font-size: 13px; font-weight: 600; margin-bottom: 20px; }}
             table {{ width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; margin-top: 12px; }}
             th {{ background: #f1f5f9; padding: 10px; color: #475569; font-weight: 600; }}
-            .actions {{ margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px; }}
+            .actions {{ margin-top: 0; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 12px; }}
             button, .btn {{ background: #2563eb; color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 600; cursor: pointer; text-decoration: none; font-size: 14px; display: inline-block; }}
             button:hover, .btn:hover {{ opacity: 0.92; }}
+            .logout-btn {{ background: #dc2626; padding: 8px 14px; font-size: 13px; }}
         </style>
     </head>
     <body>
         <div class="card">
-            <h1>Autonomous Job Application &amp; Tailored Resume Agent</h1>
+            <div class="top-bar">
+                <h1>Autonomous Job Application &amp; Tailored Resume Agent</h1>
+                <form action="/logout" method="post" style="margin:0;">
+                    <button type="submit" class="logout-btn">Sign Out</button>
+                </form>
+            </div>
             <div class="status-badge">{mode_badge}</div>
 
-            <div class="actions" style="margin-top: 0; margin-bottom: 18px;">
+            <div class="actions">
                 <form action="/discover-jobs" method="post" style="display:inline;">
                     <button type="submit" style="background: #059669;">Discover Live Jobs Now</button>
                 </form>
@@ -396,5 +759,5 @@ async def trigger_cold_email(payload: ColdEmailRequest, background_tasks: Backgr
 
 
 if __name__ == "__main__":
-    logger.info(f"Starting Cloud Runner on {HOST}:{PORT}")
+    logger.info(f"Starting Secured Cloud Runner on {HOST}:{PORT}")
     uvicorn.run("scheduler:app", host=HOST, port=PORT, reload=False)

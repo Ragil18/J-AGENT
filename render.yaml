@@ -1,4 +1,4 @@
-# Render Blueprint for Zero-Cost Cloud Deployment (No-Email Streamlined Edition)
+# Render Blueprint for Zero-Cost Cloud Deployment (Secured No-Email Edition)
 services:
   - type: web
     name: job-application-agent
@@ -10,6 +10,12 @@ services:
     envVars:
       - key: PORT
         value: "8000"
+      - key: DASHBOARD_USERNAME
+        value: "ragil"
+      - key: DASHBOARD_PASSWORD
+        sync: false
+      - key: AUTH_SECRET_KEY
+        generateValue: true
       - key: GOOGLE_API_KEY
         sync: false
       - key: GOOGLE_SHEET_ID
