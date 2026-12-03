@@ -578,10 +578,21 @@ def download_sheet():
 
 
 @app.get("/", response_class=HTMLResponse)
-def dashboard():
+def dashboard(request: Request, notice: str = ""):
     """Protected live web dashboard of discovered jobs, tailored 1-page PDFs, and CSV tracker export."""
     sheets_mgr = get_sheets_manager()
     tracked = sheets_mgr.get_tracked_companies()
+
+    notice_map = {
+        "discover_started": "Live job discovery & 1-page ATS resume tailoring started in the background! Refresh this page in ~30 seconds to see the new jobs and Download PDF links.",
+        "scan_started": "Inbox scan started in the background.",
+    }
+    notice_html = (
+        f'<div style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:13.5px; font-weight:500;">'
+        f'{html_lib.escape(notice_map.get(notice, ""))}</div>'
+        if notice in notice_map
+        else ""
+    )
 
     rows = []
     for t in reversed(tracked):
@@ -657,6 +668,7 @@ def dashboard():
                 </form>
             </div>
             <div class="status-badge">{mode_badge}</div>
+            {notice_html}
 
             <div class="actions">
                 <form action="/discover-jobs" method="post" style="display:inline;">
@@ -688,9 +700,11 @@ def dashboard():
 
 
 @app.post("/discover-jobs")
-async def trigger_discover_jobs(background_tasks: BackgroundTasks, limit: int = 5):
+async def trigger_discover_jobs(request: Request, background_tasks: BackgroundTasks, limit: int = 5):
     """Trigger immediate live job discovery + 1-page ATS resume generation in background."""
     background_tasks.add_task(run_auto_discovery_cycle, limit)
+    if "text/html" in request.headers.get("accept", ""):
+        return RedirectResponse(url="/?notice=discover_started", status_code=303)
     return {
         "status": "Live job discovery & resume tailoring started in background",
         "max_jobs": limit,
@@ -699,11 +713,13 @@ async def trigger_discover_jobs(background_tasks: BackgroundTasks, limit: int = 
 
 
 @app.post("/trigger-scan")
-def trigger_scan(background_tasks: BackgroundTasks):
+def trigger_scan(request: Request, background_tasks: BackgroundTasks):
     """Manual webhook trigger to scan Gmail (requires EMAIL_FEATURES_ENABLED=true)."""
     if not EMAIL_FEATURES_ENABLED:
         return {"status": "Skipped — EMAIL_FEATURES_ENABLED is currently false"}
     background_tasks.add_task(run_email_tracker, False)
+    if "text/html" in request.headers.get("accept", ""):
+        return RedirectResponse(url="/?notice=scan_started", status_code=303)
     return {"status": "Gmail scan triggered in background"}
 
 
