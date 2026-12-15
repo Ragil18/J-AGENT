@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>J-Agent v2 — Job Command Center</title>
+  <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>J-Agent v2 Command Center <span class="pill-live">Secured &bull; Live</span></h1>
+        <p>Priority #1 Healthcare &amp; HealthTech &bull; India + Global Remote &bull; Zero-Fabrication 1-Page ATS PDFs</p>
+      </div>
+      <div class="top-actions">
+        <form action="/discover-jobs" method="post" style="margin:0;">
+          <button type="submit" class="btn btn-emerald">Discover Live Jobs</button>
+        </form>
+        <a href="/download-sheet" class="btn btn-primary">Download Sheet (.csv)</a>
+        <form action="/logout" method="post" style="margin:0;">
+          <button type="submit" class="btn btn-danger">Sign Out</button>
+        </form>
+      </div>
+    </header>
+
+    {% if notice_text %}
+    <div class="notice">{{ notice_text }}</div>
+    {% endif %}
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Tracked Jobs</div>
+        <div class="kpi-value" id="kpi-total">0</div>
+        <div class="kpi-sub">Saved in applications_tracker.csv</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Healthcare Priority #1</div>
+        <div class="kpi-value" id="kpi-hc">0</div>
+        <div class="kpi-sub">Neuberg Diagnostics domain focus</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Avg ATS Match Score</div>
+        <div class="kpi-value" id="kpi-score">0%</div>
+        <div class="kpi-sub">Verified 0-4 yrs &amp; India/Remote</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Outreach &amp; Prep Packs</div>
+        <div class="kpi-value" id="kpi-packs">0</div>
+        <div class="kpi-sub">LinkedIn DM + Cover Letter ready</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="filter-bar">
+        <input id="search-box" class="search-input" type="text" placeholder="Search company, role, or status...">
+        <div class="filter-pills">
+          <button type="button" class="pill active" data-filter="all">All Jobs</button>
+          <button type="button" class="pill" data-filter="healthcare">Healthcare P1</button>
+          <button type="button" class="pill" data-filter="ready">Pack Ready</button>
+          <button type="button" class="pill" data-filter="applied">Applied</button>
+          <button type="button" class="pill" data-filter="interview">Interview</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Company &amp; Role</th>
+              <th>ATS Match</th>
+              <th>Stage / Status</th>
+              <th>Tailored Assets</th>
+              <th>Portal</th>
+            </tr>
+          </thead>
+          <tbody id="jobs-tbody">
+            <tr><td colspan="5" class="empty-state">Loading tracked jobs...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Outreach & Prep Pack Modal -->
+  <div id="pack-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title" style="font-size:18px;color:#fff;">Outreach Pack</h3>
+          <p style="font-size:12.5px;color:#94a3b8;margin-top:3px;">Ready-to-paste zero-fabrication outreach materials</p>
+        </div>
+        <button id="modal-close" type="button" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+
+      <div class="pack-section">
+        <div class="pack-section-head">
+          <h4>1. LinkedIn Recruiter DM</h4>
+          <button id="copy-dm-btn" type="button" class="btn btn-primary btn-sm">Copy DM</button>
+        </div>
+        <div id="modal-dm" class="pack-box"></div>
+      </div>
+
+      <div class="pack-section">
+        <div class="pack-section-head">
+          <h4>2. Tailored Cover Letter</h4>
+          <button id="copy-cl-btn" type="button" class="btn btn-primary btn-sm">Copy Letter</button>
+        </div>
+        <div id="modal-cl" class="pack-box"></div>
+      </div>
+
+      <div class="pack-section" style="margin-bottom:0;">
+        <div class="pack-section-head">
+          <h4>3. Targeted Interview Prep Talking Points</h4>
+        </div>
+        <ul id="modal-prep" class="prep-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/dashboard.js"></script>
+</body>
+</html>

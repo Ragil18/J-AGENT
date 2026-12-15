@@ -37,7 +37,10 @@ from urllib.parse import parse_qs
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from jinja2 import Environment, FileSystemLoader
 from pydantic import BaseModel
+import re
 import uvicorn
 
 from apply_agent import (
@@ -49,6 +52,7 @@ from autopilot import process_single_job_fully_automated
 from cold_email_agent import run_cold_outreach
 from email_tracker import run_email_tracker
 from job_finder import discover_live_jobs
+from run_v2_daily import run_daily_v2
 from sheets_manager import LOCAL_FALLBACK_FILE, get_sheets_manager
 
 load_dotenv()
@@ -282,11 +286,16 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Autonomous Job Application & Tailored Resume Agent",
     description="Zero-cost cloud worker and secured live dashboard.",
-    version="2.2.0",
+    version="2.3.0",
     lifespan=lifespan,
     docs_url="/docs",
     redoc_url=None,
 )
+
+STATIC_DIR = Path("static").resolve()
+STATIC_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+_jinja_env = Environment(loader=FileSystemLoader("templates"), autoescape=True)
 
 
 # ====================================================================
@@ -544,6 +553,11 @@ class ColdEmailRequest(BaseModel):
     mode: str = "preview"
 
 
+class StatusUpdateRequest(BaseModel):
+    company: str
+    status: str
+
+
 # ====================================================================
 # Health & Protected Endpoints
 # ====================================================================
@@ -579,136 +593,93 @@ def download_sheet():
 
 @app.get("/", response_class=HTMLResponse)
 def dashboard(request: Request, notice: str = ""):
-    """Protected live web dashboard of discovered jobs, tailored 1-page PDFs, and CSV tracker export."""
-    sheets_mgr = get_sheets_manager()
-    tracked = sheets_mgr.get_tracked_companies()
-
+    """Protected v2 Job Command Center frontend."""
     notice_map = {
-        "discover_started": "Live job discovery & 1-page ATS resume tailoring started in the background! Refresh this page in ~30 seconds to see the new jobs and Download PDF links.",
+        "discover_started": "Live v2 job discovery, 1-page ATS PDFs & Outreach Packs started in the background! Refresh in ~30 seconds to see new matches.",
         "scan_started": "Inbox scan started in the background.",
     }
-    notice_html = (
-        f'<div style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:13.5px; font-weight:500;">'
-        f'{html_lib.escape(notice_map.get(notice, ""))}</div>'
-        if notice in notice_map
-        else ""
-    )
+    template = _jinja_env.get_template("dashboard.html")
+    return HTMLResponse(content=template.render(notice_text=notice_map.get(notice, "")))
 
-    rows = []
+
+@app.get("/api/jobs")
+def api_list_jobs():
+    """Return all tracked jobs enriched with PDF and Outreach Pack availability."""
+    sheets_mgr = get_sheets_manager()
+    tracked = sheets_mgr.get_tracked_companies()
+    enriched = []
     for t in reversed(tracked):
         pdf_raw = t.get("pdf_path", "")
         pdf_name = os.path.basename(pdf_raw) if pdf_raw else ""
-        safe_pdf = html_lib.escape(pdf_name)
-        pdf_link = (
-            f'<a href="/download/{safe_pdf}" style="color: #059669; font-weight: 600; text-decoration: none;">Download PDF</a>'
-            if pdf_name and (OUTPUT_DIR / pdf_name).exists()
-            else '<span style="color: #94a3b8;">—</span>'
-        )
-        job_url = t.get("job_url", "")
-        safe_url = html_lib.escape(job_url)
-        apply_link = (
-            f'<a href="{safe_url}" target="_blank" rel="noopener noreferrer" style="color: #2563eb; font-weight: 600; text-decoration: none;">Apply Now &rarr;</a>'
-            if job_url.startswith("http")
-            else '<span style="color: #64748b;">Local Test</span>'
-        )
-        rows.append(
-            f"""<tr>
-                <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;"><b>{html_lib.escape(t.get('company', ''))}</b></td>
-                <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">{html_lib.escape(t.get('role', ''))}</td>
-                <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;"><span style="background-color: #dbeafe; color: #1e40af; padding: 4px 8px; border-radius: 4px; font-weight: 600; font-size: 12px;">{html_lib.escape(t.get('status', ''))}</span></td>
-                <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">{pdf_link}</td>
-                <td style="padding: 10px; border-bottom: 1px solid #e2e8f0;">{apply_link}</td>
-            </tr>"""
-        )
+        safe_company = re.sub(r"[^\w\s-]", "", t.get("company", "")).strip().replace(" ", "_")
+        safe_role = re.sub(r"[^\w\s-]", "", t.get("role", "")).strip().replace(" ", "_")
+        pack_name = f"Pack_{safe_company}_{safe_role}.md"
+        enriched.append({
+            "application_id": t.get("application_id", ""),
+            "company": t.get("company", ""),
+            "role": t.get("role", ""),
+            "status": t.get("status", ""),
+            "job_url": t.get("job_url", ""),
+            "match_score": t.get("match_score", ""),
+            "pdf_filename": pdf_name,
+            "pdf_exists": bool(pdf_name and (OUTPUT_DIR / pdf_name).exists()),
+            "pack_filename": pack_name,
+            "pack_exists": (OUTPUT_DIR / pack_name).exists(),
+        })
+    return {"jobs": enriched}
 
-    rows_html = "".join(rows) if rows else (
-        "<tr><td colspan='5' style='padding: 20px; text-align: center; color: #64748b;'>"
-        "No jobs recorded yet. Click 'Discover Live Jobs Now' above to start.</td></tr>"
+
+@app.get("/api/pack/{filename}")
+def api_get_pack(filename: str):
+    """Parse and return a generated Outreach & Prep Pack Markdown file for the modal UI."""
+    safe_name = os.path.basename(filename)
+    if not safe_name.startswith("Pack_") or not safe_name.endswith(".md"):
+        raise HTTPException(status_code=400, detail="Invalid outreach pack filename.")
+    target = (OUTPUT_DIR / safe_name).resolve()
+    if not str(target).startswith(str(OUTPUT_DIR)) or not target.exists():
+        raise HTTPException(status_code=404, detail="Outreach pack not found.")
+
+    text = target.read_text(encoding="utf-8")
+    code_blocks = re.findall(r"```text\s*(.*?)\s*```", text, flags=re.DOTALL)
+    linkedin_dm = code_blocks[0].strip() if len(code_blocks) >= 1 else ""
+    cover_letter = code_blocks[1].strip() if len(code_blocks) >= 2 else ""
+
+    prep_points = []
+    if "## 3. Targeted Interview Prep Talking Points" in text:
+        prep_section = text.split("## 3. Targeted Interview Prep Talking Points", 1)[1]
+        for line in prep_section.splitlines():
+            line = line.strip()
+            if line.startswith("- "):
+                prep_points.append(line[2:].strip())
+
+    return {
+        "linkedin_dm": linkedin_dm,
+        "cover_letter": cover_letter,
+        "prep_points": prep_points,
+    }
+
+
+@app.post("/api/status")
+def api_update_status(payload: StatusUpdateRequest):
+    """Update a job's application stage directly from the dashboard dropdown."""
+    sheets_mgr = get_sheets_manager()
+    updated = sheets_mgr.update_application_status(
+        company_or_role=payload.company,
+        new_status=payload.status,
     )
-
-    email_btn = (
-        """<form action="/trigger-scan" method="post" style="display:inline;">
-               <button type="submit" style="background: #475569;">Scan Inbox Now</button>
-           </form>"""
-        if EMAIL_FEATURES_ENABLED
-        else ""
-    )
-
-    mode_badge = (
-        f"Secured Session &bull; Auto-Discover Every {DISCOVER_INTERVAL_SECONDS // 3600}h &bull; "
-        f"Priority #1 Healthcare + Cross-Industry &bull; "
-        f"Email: {'ON' if EMAIL_FEATURES_ENABLED else 'OFF'}"
-    )
-
-    html = f"""<!DOCTYPE html>
-    <html>
-    <head>
-        <title>Job Application Agent Dashboard</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <style>
-            body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 24px; }}
-            .card {{ max-width: 1020px; margin: 0 auto; background: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); padding: 24px; }}
-            .top-bar {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }}
-            h1 {{ font-size: 24px; margin: 0; color: #1e3a8a; }}
-            .status-badge {{ display: inline-block; background: #dcfce7; color: #166534; padding: 4px 12px; border-radius: 9999px; font-size: 13px; font-weight: 600; margin-bottom: 20px; }}
-            table {{ width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; margin-top: 12px; }}
-            th {{ background: #f1f5f9; padding: 10px; color: #475569; font-weight: 600; }}
-            .actions {{ margin-top: 0; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 12px; }}
-            button, .btn {{ background: #2563eb; color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 600; cursor: pointer; text-decoration: none; font-size: 14px; display: inline-block; }}
-            button:hover, .btn:hover {{ opacity: 0.92; }}
-            .logout-btn {{ background: #dc2626; padding: 8px 14px; font-size: 13px; }}
-        </style>
-    </head>
-    <body>
-        <div class="card">
-            <div class="top-bar">
-                <h1>Autonomous Job Application &amp; Tailored Resume Agent</h1>
-                <form action="/logout" method="post" style="margin:0;">
-                    <button type="submit" class="logout-btn">Sign Out</button>
-                </form>
-            </div>
-            <div class="status-badge">{mode_badge}</div>
-            {notice_html}
-
-            <div class="actions">
-                <form action="/discover-jobs" method="post" style="display:inline;">
-                    <button type="submit" style="background: #059669;">Discover Live Jobs Now</button>
-                </form>
-                <a href="/download-sheet" class="btn" style="background: #2563eb;">Download Tracker Sheet (.csv)</a>
-                {email_btn}
-            </div>
-
-            <h3>Tracked Jobs &amp; Tailored 1-Page Resumes ({len(tracked)})</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Company</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                        <th>Tailored Resume</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows_html}
-                </tbody>
-            </table>
-        </div>
-    </body>
-    </html>"""
-    return html
+    return {"updated": updated, "company": payload.company, "status": payload.status}
 
 
 @app.post("/discover-jobs")
 async def trigger_discover_jobs(request: Request, background_tasks: BackgroundTasks, limit: int = 5):
-    """Trigger immediate live job discovery + 1-page ATS resume generation in background."""
-    background_tasks.add_task(run_auto_discovery_cycle, limit)
+    """Trigger immediate v2 live job discovery + 1-page ATS PDFs + Outreach Packs in background."""
+    background_tasks.add_task(run_daily_v2, limit)
     if "text/html" in request.headers.get("accept", ""):
         return RedirectResponse(url="/?notice=discover_started", status_code=303)
     return {
-        "status": "Live job discovery & resume tailoring started in background",
+        "status": "Live v2 job discovery, 1-page PDFs & outreach packs started in background",
         "max_jobs": limit,
-        "priority": "Priority #1 Healthcare + Cross-Industry",
+        "priority": "Priority #1 Healthcare + India + Global Remote",
     }
 
 
