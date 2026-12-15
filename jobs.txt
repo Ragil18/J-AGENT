@@ -1,28 +1,31 @@
-# Multi-Industry Job Application Queue
-# PRIORITY #1: Healthcare & Life Sciences
-# COVERAGE: Real Estate/PropTech, FinTech, AI/Vision, E-Commerce & Enterprise IT
+# Auto-Discovered Live Job Openings v2 (2026-12-15 15:36)
+# Priority #1: Healthcare | Tier 2: India Tech/FinTech/SaaS | Tier 3: Global Remote
 
-# --- PRIORITY #1: Healthcare & HealthTech ---
-https://careers.athenahealth.com/us/en/job/R15332/Lead-Software-Engineer-Medication-Management
-https://careers.optum.com/jobs/healthcare-data-analyst-&-bi-developer
-https://careers.citiustech.com/jobs/healthcare-data-systems-analyst
-https://careers.philips.com/jobs/healthcare-quality-&-clinical-data-analyst
-https://boards.greenhouse.io/teladochealth/jobs/4829104
-https://boards.greenhouse.io/flatironhealth/jobs/5910283
-https://boards.greenhouse.io/tempus/jobs/6192830
-
-# --- INDUSTRY 2: Real Estate & PropTech Automation ---
-https://jobs.lever.co/nobroker/automation-engineer
-https://jobs.lever.co/anarock/data-analyst-bi
-
-# --- INDUSTRY 3: FinTech & Financial Analytics ---
-https://jobs.lever.co/razorpay/data-analyst-sql
-https://boards.greenhouse.io/cred/jobs/4910284
-
-# --- INDUSTRY 4: Artificial Intelligence & Computer Vision ---
-https://jobs.lever.co/deeplearning/ai-automation-engineer
-https://boards.greenhouse.io/scaleai/jobs/5829102
-
-# --- INDUSTRY 5: Enterprise IT & Data Systems ---
-https://jobs.lever.co/cognizant/healthcare-data-analyst
-https://jobs.lever.co/hcltech/bi-data-engineer
+# [P1 | Healthcare] Included Health - Analyst, Client Analytics (Remote)
+https://jobs.lever.co/includedhealth/9b76562f-8355-4d20-8e15-48feefe1ce93
+# [P1 | Healthcare] Oscar Health - Provider Data Operations Lead (Remote)
+https://oscarhealth.com/careers/jobs?gh_jid=8334717
+# [P1 | Healthcare] Oscar Health - Provider Data Operations Supervisor (Remote)
+https://oscarhealth.com/careers/jobs?gh_jid=8334720
+# [P2 | FinTech] CRED - business analyst – business finance, strategy, and ir (bengaluru)
+https://jobs.lever.co/cred/3872db15-6c0d-4711-ad76-85bf935ded1f
+# [P2 | FinTech] CRED - fraud analytics engineer (bengaluru)
+https://jobs.lever.co/cred/913a6616-78c9-4ca3-8c92-67ddea8a80df
+# [P2 | Data / AI] Databricks - AI Engineer, AI FDE (Bengaluru, India)
+https://databricks.com/company/careers/open-positions/job?gh_jid=8878948002
+# [P2 | Data / AI] Databricks - Evergreen - AI Engineer, AI FDE (Mumbai, India)
+https://databricks.com/company/careers/open-positions/job?gh_jid=8878949002
+# [P2 | E-Commerce] Meesho - AM/M - Risk Analytics - User Lending (Bangalore, Karnataka)
+https://jobs.lever.co/meesho/1969c4c1-fbcc-455a-850b-092d1d83eb2b
+# [P2 | E-Commerce] Meesho - Assistant Program Manager – Customer Experience & Automation (Kirana Club) (Bangalore, Karnataka)
+https://jobs.lever.co/meesho/47e8e25f-1cef-44cd-b2fa-ad84ed5685f8
+# [P2 | E-Commerce] Meesho - Senior Product Manager - Data & Analytics Platform (Bangalore, Karnataka)
+https://jobs.lever.co/meesho/97ce9e5a-a8bb-446d-a8db-9078603b106f
+# [P2 | AI] Scale AI - Support Systems Specialist (Zendesk, Routing & Analytics) (India)
+https://job-boards.greenhouse.io/scaleai/jobs/4684808005
+# [P2 | FinTech] Stripe - Finance and Strategy Data Analyst (Bengaluru)
+https://stripe.com/jobs/search?gh_jid=8364868
+# [P3 | Remote Tech] GitLab - Data Scientist, Enterprise Analytics (Remote, United Kingdom)
+https://job-boards.greenhouse.io/gitlab/jobs/8963786002
+# [P3 | Remote Tech] GitLab - Fullstack Engineer (Typescript), AI Engineering: Duo Client SDK (Remote, Canada)
+https://job-boards.greenhouse.io/gitlab/jobs/8698330002

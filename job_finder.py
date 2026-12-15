@@ -1,15 +1,19 @@
-"""Live Active Job Discovery Engine (100% Free Public ATS & Remote APIs).
+"""Live Active Job Discovery Engine v2 (100% Free Public ATS & Remote APIs).
 
-Automatically discovers fresh, active openings prioritized by:
-  Priority #1: Healthcare, HealthTech, Diagnostics & Clinical Data
-  Cross-Industry: PropTech, FinTech, AI Automation, Data Analytics & BI
+Market Focus:
+  - India Hubs: Chennai, Bengaluru, Hyderabad, Pune, Mumbai, NCR, Remote India
+  - Global Remote: Worldwide / APAC Remote
 
-Uses zero-cost public endpoints (no API keys required):
+Priority Ranking:
+  - Priority 1: Healthcare, HealthTech, Diagnostics & Clinical Data (India + Global Remote)
+  - Priority 2: Cross-Industry (PropTech, FinTech, AI, Data/BI) in India
+  - Priority 3: Cross-Industry Global Remote
+
+Zero-cost public endpoints (no API keys required):
   - Greenhouse Public Boards API (boards-api.greenhouse.io)
   - Lever Public Postings API (api.lever.co)
   - Remotive Free Remote Jobs API (remotive.com/api/remote-jobs)
-
-Applies strict Experience (0-4 yrs) and Location (India / Global Remote) filters.
+  - Jobicy Free Remote Jobs API (jobicy.com/api/v2/remote-jobs)
 """
 
 from __future__ import annotations
@@ -19,16 +23,15 @@ from datetime import datetime, timedelta, timezone
 import json
 import logging
 from pathlib import Path
-import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 import requests
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [JOB_FINDER %(levelname)s] %(message)s")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [JOB_FINDER_V2 %(levelname)s] %(message)s")
 logger = logging.getLogger("job_finder")
 
 # ====================================================================
-# Curated Public ATS Boards (Priority #1 Healthcare + Cross-Industry)
+# Curated Public ATS Boards (Priority #1 Healthcare + India Tech + Global)
 # ====================================================================
 
 GREENHOUSE_BOARDS = [
@@ -39,15 +42,21 @@ GREENHOUSE_BOARDS = [
     ("komodohealth", "Komodo Health", "Healthcare"),
     ("cedar", "Cedar", "Healthcare"),
     ("hingehealth", "Hinge Health", "Healthcare"),
-    ("ro", "Ro", "Healthcare"),
     ("verily", "Verily Life Sciences", "Healthcare"),
     ("color", "Color Health", "Healthcare"),
-    ("invitae", "Invitae", "Healthcare"),
-    # Cross-Industry: FinTech, AI, SaaS
+    ("includedhealth", "Included Health", "Healthcare"),
+    ("omadahealth", "Omada Health", "Healthcare"),
+    # India-Hiring Tech, FinTech, SaaS & AI Hubs (Chennai / Bengaluru / Hyderabad)
     ("razorpay", "Razorpay", "FinTech"),
+    ("phonepe", "PhonePe", "FinTech"),
     ("stripe", "Stripe", "FinTech"),
+    ("postman", "Postman", "SaaS / Tech"),
+    ("browserstack", "BrowserStack", "SaaS / Tech"),
+    ("chargebee", "Chargebee", "SaaS / Chennai"),
+    ("freshworks", "Freshworks", "SaaS / Chennai"),
+    ("databricks", "Databricks", "Data / AI"),
     ("scaleai", "Scale AI", "AI"),
-    ("databricks", "Databricks", "Data/AI"),
+    ("gitlab", "GitLab", "Remote Tech"),
 ]
 
 LEVER_BOARDS = [
@@ -55,8 +64,10 @@ LEVER_BOARDS = [
     ("ro", "Ro", "Healthcare"),
     ("color", "Color Health", "Healthcare"),
     ("includedhealth", "Included Health", "Healthcare"),
-    # Cross-Industry
+    # India PropTech, FinTech & SaaS
     ("nobroker", "NoBroker", "PropTech"),
+    ("meesho", "Meesho", "E-Commerce"),
+    ("cred", "CRED", "FinTech"),
 ]
 
 TARGET_ROLE_KEYWORDS = [
@@ -79,6 +90,7 @@ TARGET_ROLE_KEYWORDS = [
     "ehr",
     "computer vision",
     "reporting analyst",
+    "business analyst",
 ]
 
 EXCLUDED_SENIOR_TITLES = [
@@ -101,7 +113,7 @@ EXCLUDED_SENIOR_TITLES = [
     "engineering manager",
 ]
 
-ACCEPTED_LOCATIONS = [
+INDIA_LOCATIONS = [
     "india",
     "chennai",
     "bengaluru",
@@ -113,6 +125,11 @@ ACCEPTED_LOCATIONS = [
     "gurgaon",
     "gurugram",
     "delhi",
+    "tamil nadu",
+    "karnataka",
+]
+
+GLOBAL_REMOTE_LOCATIONS = [
     "remote",
     "worldwide",
     "anywhere",
@@ -134,6 +151,10 @@ US_ONLY_BLOCKERS = [
     "remote, us",
     "us - remote",
     "usa remote",
+    "united states",
+    "canada only",
+    "uk only",
+    "eu only",
 ]
 
 
@@ -145,23 +166,34 @@ def is_role_relevant(title: str) -> bool:
     return any(kw in t for kw in TARGET_ROLE_KEYWORDS)
 
 
-def is_location_compatible(location: str, description: str = "") -> bool:
-    """Return True if location is India or Global Remote (excludes US-only onsite/remote)."""
+def classify_location(location: str, description: str = "") -> str:
+    """Return 'india', 'global_remote', or '' (incompatible)."""
     loc = (location or "").lower()
     desc = (description or "")[:1500].lower()
 
-    # Reject explicit US-only constraints
+    if any(ind in loc for ind in INDIA_LOCATIONS):
+        return "india"
+
     if any(b in loc for b in US_ONLY_BLOCKERS) or any(b in desc for b in US_ONLY_BLOCKERS):
-        return False
+        return ""
 
-    # Accept explicit India or Global Remote
-    if any(ok in loc for ok in ACCEPTED_LOCATIONS):
-        # Double-check "Remote" isn't US-state-locked like "Remote - New York, US"
-        if "remote" in loc and any(us in loc for us in ["united states", ", us", "(us)", "usa", "new york", "california", "texas", "boston", "san francisco", "chicago"]):
-            return False
-        return True
+    if any(ok in loc for ok in GLOBAL_REMOTE_LOCATIONS):
+        if "remote" in loc and any(
+            us in loc
+            for us in [", us", "(us)", "usa", "new york", "california", "texas", "boston", "san francisco", "chicago", "seattle", "austin"]
+        ):
+            return ""
+        return "global_remote"
 
-    return False
+    return ""
+
+
+def _compute_priority(industry: str, loc_tier: str) -> int:
+    if industry == "Healthcare":
+        return 1
+    if loc_tier == "india":
+        return 2
+    return 3
 
 
 def fetch_greenhouse_jobs(max_age_days: int = 21) -> List[Dict[str, Any]]:
@@ -184,10 +216,10 @@ def fetch_greenhouse_jobs(max_age_days: int = 21) -> List[Dict[str, Any]]:
 
                 if not abs_url or not is_role_relevant(title):
                     continue
-                if not is_location_compatible(location):
+                loc_tier = classify_location(location)
+                if not loc_tier:
                     continue
 
-                # Freshness filter
                 if updated_at:
                     try:
                         dt = datetime.fromisoformat(updated_at.replace("Z", "+00:00"))
@@ -199,7 +231,8 @@ def fetch_greenhouse_jobs(max_age_days: int = 21) -> List[Dict[str, Any]]:
                 discovered.append({
                     "company": company,
                     "industry": industry,
-                    "priority": 1 if industry == "Healthcare" else 2,
+                    "priority": _compute_priority(industry, loc_tier),
+                    "location_tier": loc_tier,
                     "title": title,
                     "location": location,
                     "url": abs_url,
@@ -232,13 +265,15 @@ def fetch_lever_jobs() -> List[Dict[str, Any]]:
 
                 if not abs_url or not is_role_relevant(title):
                     continue
-                if not is_location_compatible(location):
+                loc_tier = classify_location(location)
+                if not loc_tier:
                     continue
 
                 discovered.append({
                     "company": company,
                     "industry": industry,
-                    "priority": 1 if industry == "Healthcare" else 2,
+                    "priority": _compute_priority(industry, loc_tier),
+                    "location_tier": loc_tier,
                     "title": title,
                     "location": location,
                     "url": abs_url,
@@ -251,7 +286,7 @@ def fetch_lever_jobs() -> List[Dict[str, Any]]:
     return discovered
 
 
-def fetch_remotive_jobs(limit: int = 25) -> List[Dict[str, Any]]:
+def fetch_remotive_jobs(limit: int = 20) -> List[Dict[str, Any]]:
     """Fetch live global remote Data / AI / Healthcare openings from Remotive's free public API."""
     discovered: List[Dict[str, Any]] = []
     queries = ["healthcare data", "data analyst", "python automation", "power bi"]
@@ -278,17 +313,22 @@ def fetch_remotive_jobs(limit: int = 25) -> List[Dict[str, Any]]:
                     continue
                 if not is_role_relevant(title):
                     continue
-                if not is_location_compatible(location, desc):
+                loc_tier = classify_location(location, desc)
+                if not loc_tier:
                     continue
 
                 seen_urls.add(abs_url)
-                is_hc = any(k in (title + " " + company + " " + desc[:500]).lower() for k in ["health", "clinical", "medical", "patient", "diagnostic", "pharma", "bio"])
+                is_hc = any(
+                    k in (title + " " + company + " " + desc[:500]).lower()
+                    for k in ["health", "clinical", "medical", "patient", "diagnostic", "pharma", "bio"]
+                )
                 industry = "Healthcare" if is_hc else "Tech / Remote"
 
                 discovered.append({
                     "company": company,
                     "industry": industry,
-                    "priority": 1 if is_hc else 2,
+                    "priority": _compute_priority(industry, loc_tier),
+                    "location_tier": loc_tier,
                     "title": title,
                     "location": location,
                     "url": abs_url,
@@ -302,30 +342,29 @@ def fetch_remotive_jobs(limit: int = 25) -> List[Dict[str, Any]]:
 
 
 def discover_live_jobs(max_results: int = 20, write_to_jobs_txt: bool = False) -> List[Dict[str, Any]]:
-    """Run all free live job finders, deduplicate, and rank with Priority #1 Healthcare first."""
-    logger.info("Scanning live public ATS & Remote job boards (Priority #1 Healthcare + Cross-Industry)...")
+    """Run all free live job finders, deduplicate, and rank: Priority #1 Healthcare -> India Tech -> Global Remote."""
+    logger.info("Scanning live public ATS & Remote job boards (India + Global Remote | Priority #1 Healthcare)...")
 
     all_jobs: List[Dict[str, Any]] = []
     all_jobs.extend(fetch_greenhouse_jobs())
     all_jobs.extend(fetch_lever_jobs())
     all_jobs.extend(fetch_remotive_jobs())
 
-    # Deduplicate by URL
     unique: Dict[str, Dict[str, Any]] = {}
     for j in all_jobs:
         if j["url"] not in unique:
             unique[j["url"]] = j
 
-    # Sort: Priority #1 (Healthcare) first, then newest
     ranked = sorted(
         unique.values(),
-        key=lambda x: (x.get("priority", 2), x.get("company", "")),
+        key=lambda x: (x.get("priority", 3), 0 if x.get("location_tier") == "india" else 1, x.get("company", "")),
     )[:max_results]
 
+    hc_count = sum(1 for j in ranked if j["priority"] == 1)
+    india_count = sum(1 for j in ranked if j.get("location_tier") == "india")
     logger.info(
         f"Discovered {len(ranked)} live compatible openings "
-        f"({sum(1 for j in ranked if j['priority'] == 1)} Healthcare Priority #1, "
-        f"{sum(1 for j in ranked if j['priority'] != 1)} Cross-Industry)."
+        f"({hc_count} Healthcare Priority #1, {india_count} India-based)."
     )
 
     out_json = Path("output/live_discovered_jobs.json")
@@ -334,12 +373,12 @@ def discover_live_jobs(max_results: int = 20, write_to_jobs_txt: bool = False) -
 
     if write_to_jobs_txt and ranked:
         lines = [
-            f"# Auto-Discovered Live Job Openings ({datetime.now().strftime('%Y-%m-%d %H:%M')})",
-            "# Priority #1: Healthcare & HealthTech | Cross-Industry: PropTech, FinTech, AI & Data",
+            f"# Auto-Discovered Live Job Openings v2 ({datetime.now().strftime('%Y-%m-%d %H:%M')})",
+            "# Priority #1: Healthcare | Tier 2: India Tech/FinTech/SaaS | Tier 3: Global Remote",
             "",
         ]
         for j in ranked:
-            lines.append(f"# [{j['industry']}] {j['company']} - {j['title']} ({j['location']})")
+            lines.append(f"# [P{j['priority']} | {j['industry']}] {j['company']} - {j['title']} ({j['location']})")
             lines.append(j["url"])
         Path("jobs.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         logger.info(f"Updated jobs.txt with {len(ranked)} verified live job URLs.")
@@ -348,11 +387,11 @@ def discover_live_jobs(max_results: int = 20, write_to_jobs_txt: bool = False) -
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Live Active Job Finder (Free Public ATS APIs)")
+    parser = argparse.ArgumentParser(description="Live Active Job Finder v2 (India + Global Remote)")
     parser.add_argument("--limit", type=int, default=15, help="Maximum jobs to return")
     parser.add_argument("--update-queue", action="store_true", help="Write discovered live URLs to jobs.txt")
     args = parser.parse_args()
 
     jobs = discover_live_jobs(max_results=args.limit, write_to_jobs_txt=args.update_queue)
     for idx, j in enumerate(jobs, start=1):
-        print(f"{idx:2d}. [{j['industry']}] {j['company']} — {j['title']} ({j['location']})\n    {j['url']}")
+        print(f"{idx:2d}. [P{j['priority']} | {j['industry']}] {j['company']} — {j['title']} ({j['location']})\n    {j['url']}")

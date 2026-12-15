@@ -7,9 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       max_jobs:
-        description: "Maximum live jobs to discover and tailor"
+        description: "Maximum new live jobs to discover and tailor"
         required: false
         default: "5"
+
+permissions:
+  contents: write
+  issues: write
 
 jobs:
   discover-and-tailor:
@@ -33,25 +37,46 @@ jobs:
           python -m playwright install chromium
           python -m playwright install-deps chromium
 
-      - name: Discover Live Jobs & Generate 1-Page ATS Resumes
+      - name: Run v2 Daily Job Scout, 1-Page ATS PDFs & Outreach Packs
         env:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           MAX_JOBS: ${{ github.event.inputs.max_jobs || '5' }}
-        run: |
-          python -c "
-          import asyncio, os
-          from scheduler import run_auto_discovery_cycle
-          limit = int(os.getenv('MAX_JOBS', '5'))
-          count = asyncio.run(run_auto_discovery_cycle(limit=limit))
-          print(f'Completed daily cycle: {count} new tailored resumes ready.')
-          "
+        run: python run_v2_daily.py --max-jobs "$MAX_JOBS"
 
-      - name: Upload Tailored Resumes & Tracker Sheet as Downloadable Artifact
+      - name: Auto-Commit Permanent Master Tracker CSV to Repo
+        run: |
+          git config user.name "J-Agent Bot"
+          git config user.email "actions@github.com"
+          git add applications_tracker.csv jobs.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update master applications_tracker.csv [skip ci]"
+            git push
+          else
+            echo "No new tracker rows to commit."
+          fi
+
+      - name: Post Daily Job Digest as GitHub Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f output/v2_daily_results.json ] && [ "$(python -c 'import json; print(len(json.load(open("output/v2_daily_results.json"))))')" -gt 0 ]; then
+            COUNT=$(python -c 'import json; print(len(json.load(open("output/v2_daily_results.json"))))')
+            DATE=$(date +%Y-%m-%d)
+            gh issue create \
+              --title "Daily Job Digest — ${DATE} (${COUNT} New Matches)" \
+              --body-file output/daily_digest.md
+          else
+            echo "No new matches today; skipping daily digest issue."
+          fi
+
+      - name: Upload Tailored 1-Page PDFs, Outreach Packs & Master Sheet
         uses: actions/upload-artifact@v6
         with:
-          name: daily-tailored-resumes-${{ github.run_number }}
+          name: daily-job-pack-${{ github.run_number }}
           path: |
             applications_tracker.csv
             output/Resume_*.pdf
+            output/Pack_*.md
+            output/daily_digest.md
             output/live_discovered_jobs.json
           retention-days: 14
