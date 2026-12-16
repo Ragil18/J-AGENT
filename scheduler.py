@@ -338,7 +338,7 @@ def _apply_security_headers(response) -> None:
     response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
     response.headers["Cache-Control"] = "no-store"
     response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self';"
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'self'; frame-ancestors 'none'; base-uri 'self';"
     )
 
 
@@ -569,15 +569,35 @@ def health_check():
 
 
 @app.get("/download/{filename}")
-def download_pdf(filename: str):
-    """Download a generated 1-page ATS PDF resume directly from the dashboard."""
+def download_pdf(filename: str, inline: int = 0):
+    """Download or inline-preview a generated 1-page ATS PDF resume directly from the dashboard."""
     safe_name = os.path.basename(filename)
     if not safe_name.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files can be downloaded.")
     target = (OUTPUT_DIR / safe_name).resolve()
     if not str(target).startswith(str(OUTPUT_DIR)) or not target.exists():
         raise HTTPException(status_code=404, detail="Tailored PDF not found.")
+    if inline == 1:
+        return FileResponse(
+            path=str(target),
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'inline; filename="{safe_name}"'},
+        )
     return FileResponse(path=str(target), media_type="application/pdf", filename=safe_name)
+
+
+@app.get("/api/profile")
+def api_get_profile():
+    """Return candidate basics and verified experience from master_profile.json."""
+    profile_path = Path("master_profile.json")
+    if not profile_path.exists():
+        raise HTTPException(status_code=404, detail="master_profile.json not found.")
+    import json
+    data = json.loads(profile_path.read_text(encoding="utf-8"))
+    return {
+        "basics": data.get("basics", {}),
+        "experience": data.get("experience", []),
+    }
 
 
 @app.get("/download-sheet")

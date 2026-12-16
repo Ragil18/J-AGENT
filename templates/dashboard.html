@@ -1,122 +1,233 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>J-Agent v2 — Job Command Center</title>
+  <title>J-Agent v2 — Career Command Center</title>
   <link rel="stylesheet" href="/static/dashboard.css">
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <h1>J-Agent v2 Command Center <span class="pill-live">Secured &bull; Live</span></h1>
-        <p>Priority #1 Healthcare &amp; HealthTech &bull; India + Global Remote &bull; Zero-Fabrication 1-Page ATS PDFs</p>
-      </div>
-      <div class="top-actions">
-        <form action="/discover-jobs" method="post" style="margin:0;">
-          <button type="submit" class="btn btn-emerald">Discover Live Jobs</button>
-        </form>
-        <a href="/download-sheet" class="btn btn-primary">Download Sheet (.csv)</a>
-        <form action="/logout" method="post" style="margin:0;">
-          <button type="submit" class="btn btn-danger">Sign Out</button>
-        </form>
-      </div>
-    </header>
+  <div class="layout">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="logo-row">
+          <div class="logo-mark">J</div>
+          <div>
+            <div class="logo-title">J-Agent v2</div>
+            <div class="logo-sub">Career Command Center</div>
+          </div>
+        </div>
 
-    {% if notice_text %}
-    <div class="notice">{{ notice_text }}</div>
-    {% endif %}
+        <nav class="nav-list">
+          <button type="button" class="nav-item active" data-view="list">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span>Jobs Feed</span>
+          </button>
+          <button type="button" class="nav-item" data-view="kanban">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="5" height="15" rx="1"/></svg>
+            <span>Kanban Pipeline</span>
+          </button>
+          <button type="button" class="nav-item" data-view="profile">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span>My Profile</span>
+          </button>
+        </nav>
+      </div>
 
-    <section class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-label">Total Tracked Jobs</div>
-        <div class="kpi-value" id="kpi-total">0</div>
-        <div class="kpi-sub">Saved in applications_tracker.csv</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Healthcare Priority #1</div>
-        <div class="kpi-value" id="kpi-hc">0</div>
-        <div class="kpi-sub">Neuberg Diagnostics domain focus</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Avg ATS Match Score</div>
-        <div class="kpi-value" id="kpi-score">0%</div>
-        <div class="kpi-sub">Strictly matched to 0–3 yrs &amp; India/Remote</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Outreach &amp; Prep Packs</div>
-        <div class="kpi-value" id="kpi-packs">0</div>
-        <div class="kpi-sub">LinkedIn DM + Cover Letter ready</div>
-      </div>
-    </section>
+      <div class="sidebar-bottom">
+        <div class="candidate-chip">
+          <div class="cand-avatar">RI</div>
+          <div class="cand-meta">
+            <div class="cand-name">Ragil Immanuvel</div>
+            <div class="cand-role">0–3 yrs &bull; Healthcare #1</div>
+          </div>
+        </div>
 
-    <section class="panel">
-      <div class="filter-bar">
-        <input id="search-box" class="search-input" type="text" placeholder="Search company, role, or status...">
+        <div class="sidebar-controls">
+          <button type="button" id="theme-toggle" class="btn btn-ghost btn-sm" style="flex:1;justify-content:center;">
+            Light Mode
+          </button>
+          <form action="/logout" method="post" style="margin:0;">
+            <button type="submit" class="btn btn-danger btn-sm">Sign Out</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <header class="workspace-header">
+        <div>
+          <div class="title-row">
+            <h1 id="view-heading">Jobs Feed</h1>
+            <span class="pill-live">0–3 Yrs Filter Active</span>
+          </div>
+          <p class="subtitle">Priority #1 Healthcare &amp; HealthTech &bull; India + Global Remote &bull; 1-Page ATS Resumes</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="discover-btn" class="btn btn-emerald">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>Discover Live Jobs</span>
+          </button>
+          <a href="/download-sheet" class="btn btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Sheet (.csv)</span>
+          </a>
+        </div>
+      </header>
+
+      {% if notice_text %}
+      <div class="notice">{{ notice_text }}</div>
+      {% endif %}
+
+      <!-- KPI Strip -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Matched Jobs</div>
+          <div class="kpi-value" id="kpi-total">0</div>
+          <div class="kpi-sub">Strictly 0–3 yrs experience</div>
+        </div>
+        <div class="kpi-card accent-emerald">
+          <div class="kpi-label">Healthcare Priority #1</div>
+          <div class="kpi-value" id="kpi-hc">0</div>
+          <div class="kpi-sub">Neuberg Diagnostics track</div>
+        </div>
+        <div class="kpi-card accent-blue">
+          <div class="kpi-label">Avg ATS Match</div>
+          <div class="kpi-value" id="kpi-score">0%</div>
+          <div class="kpi-sub">Zero-fabrication verified</div>
+        </div>
+        <div class="kpi-card accent-violet">
+          <div class="kpi-label">Outreach Packs</div>
+          <div class="kpi-value" id="kpi-packs">0</div>
+          <div class="kpi-sub">DM + Cover Letter + Prep</div>
+        </div>
+      </section>
+
+      <!-- Filter & Sort Bar (shown on List & Kanban) -->
+      <section id="controls-bar" class="controls-bar">
+        <div class="search-wrap">
+          <input id="search-box" class="search-input" type="text" placeholder="Search company, role, or stage...">
+          <select id="sort-select" class="sort-select">
+            <option value="newest">Sort: Newest First</option>
+            <option value="score">Sort: Highest ATS Match</option>
+            <option value="company">Sort: Company A–Z</option>
+          </select>
+        </div>
         <div class="filter-pills">
-          <button type="button" class="pill active" data-filter="all">All Jobs</button>
+          <button type="button" class="pill active" data-filter="all">All</button>
           <button type="button" class="pill" data-filter="healthcare">Healthcare P1</button>
           <button type="button" class="pill" data-filter="ready">Pack Ready</button>
           <button type="button" class="pill" data-filter="applied">Applied</button>
           <button type="button" class="pill" data-filter="interview">Interview</button>
         </div>
-      </div>
+      </section>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Company &amp; Role</th>
-              <th>ATS Match</th>
-              <th>Stage / Status</th>
-              <th>Tailored Assets</th>
-              <th>Portal</th>
-            </tr>
-          </thead>
-          <tbody id="jobs-tbody">
-            <tr><td colspan="5" class="empty-state">Loading tracked jobs...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+      <!-- VIEW 1: List Table View -->
+      <section id="view-list" class="panel view-section">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Company &amp; Role</th>
+                <th>ATS Score</th>
+                <th>Pipeline Stage</th>
+                <th>Assets</th>
+                <th>Apply</th>
+              </tr>
+            </thead>
+            <tbody id="jobs-tbody">
+              <tr><td colspan="5" class="empty-state">Loading matched jobs...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Kanban Pipeline Board -->
+      <section id="view-kanban" class="kanban-board view-section hidden">
+        <div class="kanban-col">
+          <div class="kanban-col-head"><span>Ready to Apply</span><span class="col-count" id="cnt-ready">0</span></div>
+          <div class="kanban-cards" id="col-ready"></div>
+        </div>
+        <div class="kanban-col">
+          <div class="kanban-col-head"><span>Applied</span><span class="col-count" id="cnt-applied">0</span></div>
+          <div class="kanban-cards" id="col-applied"></div>
+        </div>
+        <div class="kanban-col">
+          <div class="kanban-col-head"><span>Interview / Task</span><span class="col-count" id="cnt-interview">0</span></div>
+          <div class="kanban-cards" id="col-interview"></div>
+        </div>
+        <div class="kanban-col">
+          <div class="kanban-col-head"><span>Offer / Closed</span><span class="col-count" id="cnt-closed">0</span></div>
+          <div class="kanban-cards" id="col-closed"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: Verified Candidate Profile -->
+      <section id="view-profile" class="panel view-section hidden">
+        <div id="profile-content" class="profile-grid">
+          <div class="empty-state">Loading master_profile.json...</div>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <!-- Outreach & Prep Pack Modal -->
-  <div id="pack-modal" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="modal-header">
+  <!-- Right Slide-Over Inspector Drawer (Live PDF Preview + DM / Cover Letter / Prep) -->
+  <div id="drawer-backdrop" class="drawer-backdrop">
+    <aside class="drawer-panel">
+      <div class="drawer-header">
         <div>
-          <h3 id="modal-title" style="font-size:18px;color:#fff;">Outreach Pack</h3>
-          <p style="font-size:12.5px;color:#94a3b8;margin-top:3px;">Ready-to-paste zero-fabrication outreach materials</p>
+          <h3 id="drawer-title">Job Inspector</h3>
+          <p id="drawer-sub" class="drawer-sub">Tailored 1-Page ATS PDF &amp; Outreach Assets</p>
         </div>
-        <button id="modal-close" type="button" class="btn btn-ghost btn-sm">Close</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a id="drawer-download-pdf" href="#" class="btn btn-emerald btn-sm">Download PDF</a>
+          <button id="drawer-close" type="button" class="btn btn-ghost btn-sm">Close</button>
+        </div>
       </div>
 
-      <div class="pack-section">
-        <div class="pack-section-head">
-          <h4>1. LinkedIn Recruiter DM</h4>
-          <button id="copy-dm-btn" type="button" class="btn btn-primary btn-sm">Copy DM</button>
-        </div>
-        <div id="modal-dm" class="pack-box"></div>
+      <div class="drawer-tabs">
+        <button type="button" class="dtab active" data-tab="pdf">1-Page PDF Preview</button>
+        <button type="button" class="dtab" data-tab="dm">LinkedIn DM</button>
+        <button type="button" class="dtab" data-tab="cl">Cover Letter</button>
+        <button type="button" class="dtab" data-tab="prep">Interview Prep</button>
       </div>
 
-      <div class="pack-section">
-        <div class="pack-section-head">
-          <h4>2. Tailored Cover Letter</h4>
-          <button id="copy-cl-btn" type="button" class="btn btn-primary btn-sm">Copy Letter</button>
+      <div class="drawer-body">
+        <div id="tab-pdf" class="tab-pane active">
+          <iframe id="pdf-iframe" class="pdf-frame" title="Tailored 1-Page ATS Resume Preview"></iframe>
+          <div id="pdf-empty" class="empty-state hidden">No PDF generated for this entry yet.</div>
         </div>
-        <div id="modal-cl" class="pack-box"></div>
-      </div>
 
-      <div class="pack-section" style="margin-bottom:0;">
-        <div class="pack-section-head">
-          <h4>3. Targeted Interview Prep Talking Points</h4>
+        <div id="tab-dm" class="tab-pane">
+          <div class="pack-head">
+            <h4>Ready-to-Send LinkedIn Recruiter DM</h4>
+            <button id="copy-dm-btn" type="button" class="btn btn-primary btn-sm">Copy DM</button>
+          </div>
+          <div id="drawer-dm" class="pack-box"></div>
         </div>
-        <ul id="modal-prep" class="prep-list"></ul>
+
+        <div id="tab-cl" class="tab-pane">
+          <div class="pack-head">
+            <h4>Zero-Fabrication Cover Letter</h4>
+            <button id="copy-cl-btn" type="button" class="btn btn-primary btn-sm">Copy Letter</button>
+          </div>
+          <div id="drawer-cl" class="pack-box"></div>
+        </div>
+
+        <div id="tab-prep" class="tab-pane">
+          <div class="pack-head">
+            <h4>Targeted Interview Prep Talking Points</h4>
+          </div>
+          <ul id="drawer-prep" class="prep-list"></ul>
+        </div>
       </div>
-    </div>
+    </aside>
   </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
 
   <script src="/static/dashboard.js"></script>
 </body>
