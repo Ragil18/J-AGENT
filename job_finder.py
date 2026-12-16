@@ -126,24 +126,20 @@ EXCLUDED_SENIOR_TITLES = [
     "rust ",
 ]
 
-INDIA_LOCATIONS = [
-    "india",
+CHENNAI_LOCATIONS = [
     "chennai",
-    "bengaluru",
-    "bangalore",
-    "hyderabad",
-    "pune",
-    "mumbai",
-    "noida",
-    "gurgaon",
-    "gurugram",
-    "delhi",
     "tamil nadu",
-    "karnataka",
+    "sholinganallur",
+    "perungudi",
+    "guindy",
+    "omr",
+    "tidel",
 ]
 
-GLOBAL_REMOTE_LOCATIONS = [
+REMOTE_LOCATIONS = [
     "remote",
+    "work from home",
+    "wfh",
     "worldwide",
     "anywhere",
     "global",
@@ -180,23 +176,26 @@ def is_role_relevant(title: str) -> bool:
 
 
 def classify_location(location: str, description: str = "") -> str:
-    """Return 'india', 'global_remote', or '' (incompatible)."""
+    """Return 'chennai', 'remote', or '' (strictly Chennai or Remote only; excludes other onsite cities)."""
     loc = (location or "").lower()
     desc = (description or "")[:1500].lower()
 
-    if any(ind in loc for ind in INDIA_LOCATIONS):
-        return "india"
+    # 1. Always accept Chennai / Tamil Nadu
+    if any(ch in loc for ch in CHENNAI_LOCATIONS):
+        return "chennai"
 
+    # 2. Reject explicit US/UK/EU/Canada-only remote locks
     if any(b in loc for b in US_ONLY_BLOCKERS) or any(b in desc for b in US_ONLY_BLOCKERS):
         return ""
 
-    if any(ok in loc for ok in GLOBAL_REMOTE_LOCATIONS):
+    # 3. Accept India Remote or Global Remote (reject non-Chennai onsite cities)
+    if any(ok in loc for ok in REMOTE_LOCATIONS):
         if "remote" in loc and any(
             us in loc
             for us in [", us", "(us)", "usa", "new york", "california", "texas", "boston", "san francisco", "chicago", "seattle", "austin"]
         ):
             return ""
-        return "global_remote"
+        return "remote"
 
     return ""
 
@@ -204,7 +203,7 @@ def classify_location(location: str, description: str = "") -> str:
 def _compute_priority(industry: str, loc_tier: str) -> int:
     if industry == "Healthcare":
         return 1
-    if loc_tier == "india":
+    if loc_tier == "chennai":
         return 2
     return 3
 
@@ -370,14 +369,15 @@ def discover_live_jobs(max_results: int = 20, write_to_jobs_txt: bool = False) -
 
     ranked = sorted(
         unique.values(),
-        key=lambda x: (x.get("priority", 3), 0 if x.get("location_tier") == "india" else 1, x.get("company", "")),
+        key=lambda x: (x.get("priority", 3), 0 if x.get("location_tier") == "chennai" else 1, x.get("company", "")),
     )[:max_results]
 
     hc_count = sum(1 for j in ranked if j["priority"] == 1)
-    india_count = sum(1 for j in ranked if j.get("location_tier") == "india")
+    chennai_count = sum(1 for j in ranked if j.get("location_tier") == "chennai")
+    remote_count = sum(1 for j in ranked if j.get("location_tier") == "remote")
     logger.info(
         f"Discovered {len(ranked)} live compatible openings "
-        f"({hc_count} Healthcare Priority #1, {india_count} India-based)."
+        f"({hc_count} Healthcare Priority #1, {chennai_count} Chennai, {remote_count} Remote)."
     )
 
     out_json = Path("output/live_discovered_jobs.json")

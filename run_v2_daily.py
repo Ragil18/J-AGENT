@@ -149,7 +149,7 @@ def write_daily_digest(results: List[Dict[str, Any]]) -> Path:
     lines = [
         f"## Daily Job Digest — {today} ({len(results)} New Matches Ready)",
         "",
-        "> **Priority #1:** Healthcare & HealthTech | **Markets:** India (Chennai / Bengaluru / Hyderabad / Remote India) + Global Remote",
+        "> **Priority #1:** Healthcare & HealthTech | **Markets:** Chennai & Remote Only (0–3 yrs)",
         "> Download all tailored **1-Page ATS PDFs** and **Cover Letters** from the **Artifacts** section of today's GitHub Actions run.",
         "",
         "| # | Company | Role | Industry | Location | ATS Score | Action |",
