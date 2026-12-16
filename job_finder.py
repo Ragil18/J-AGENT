@@ -94,6 +94,9 @@ TARGET_ROLE_KEYWORDS = [
 ]
 
 EXCLUDED_SENIOR_TITLES = [
+    "senior",
+    "sr.",
+    "sr ",
     "principal",
     "staff ",
     "director",
@@ -102,15 +105,25 @@ EXCLUDED_SENIOR_TITLES = [
     "vp,",
     "head of",
     "chief ",
-    "senior manager",
-    "sr. manager",
-    "sr manager",
+    "manager",
+    "supervisor",
     "architect",
     "distinguished",
     "fellow",
-    "lead ",
-    "manager,",
-    "engineering manager",
+    "lead",
+    "fullstack",
+    "full-stack",
+    "full stack",
+    "frontend",
+    "typescript",
+    "zendesk",
+    "salesforce",
+    "evergreen",
+    "fde",
+    "ios ",
+    "android ",
+    "golang",
+    "rust ",
 ]
 
 INDIA_LOCATIONS = [

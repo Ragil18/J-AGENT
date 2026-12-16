@@ -398,16 +398,20 @@ def tailor_resume_node(state: AgentState) -> Dict[str, Any]:
 # Accuracy Guardrails: Hard Constraints, Anti-Hallucination, ATS Audit
 # ====================================================================
 
-def check_hard_constraints(role_title: str, jd_text: str, max_allowed_years: int = 4) -> Dict[str, Any]:
-    """Upgrade #2: Reject incompatible senior/lead roles (>4 yrs exp) or US-only onsite restrictions."""
+def check_hard_constraints(role_title: str, jd_text: str, max_allowed_years: int = 3) -> Dict[str, Any]:
+    """Upgrade #2: Reject incompatible senior/lead roles (>3 yrs exp) or US-only onsite restrictions."""
     title_l = (role_title or "").lower()
     jd_l = (jd_text or "").lower()
 
-    # 1. Executive / Senior-Lead Title Filter
-    blocked_titles = ["principal", "director", "vice president", "vp ", "head of", "chief ", "senior manager", "sr. manager", "staff engineer"]
+    # 1. Experience-Band & Domain Title Filter (Candidate has ~2.3 yrs experience)
+    blocked_titles = [
+        "senior", "sr.", "sr ", "principal", "director", "vice president", "vp ",
+        "head of", "chief ", "manager", "supervisor", "staff ", "lead",
+        "architect", "fullstack", "full-stack", "typescript", "zendesk",
+    ]
     for bt in blocked_titles:
         if bt in title_l:
-            return {"passed": False, "reason": f"Title '{role_title}' exceeds candidate experience band (0-3 yrs)"}
+            return {"passed": False, "reason": f"Title '{role_title}' falls outside candidate experience band (0-3 yrs)"}
 
     # 2. Required Years of Experience Extraction (e.g. "5+ years", "minimum 7 years")
     exp_matches = re.findall(r"(?:minimum|at least|requires?|with)?\s*(\d{1,2})\s*\+?\s*(?:to\s*\d{1,2}\s*)?years?\s+(?:of\s+)?(?:relevant\s+|professional\s+|hands-on\s+|work\s+)?experience", jd_l)

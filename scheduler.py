@@ -602,24 +602,47 @@ def dashboard(request: Request, notice: str = ""):
     return HTMLResponse(content=template.render(notice_text=notice_map.get(notice, "")))
 
 
+def _is_within_experience_band(role: str, job_url: str) -> bool:
+    """Ensure only jobs matching candidate's ~2.3-year experience (0-3 yrs) & real URLs appear in frontend."""
+    if not (job_url or "").startswith("http"):
+        return False
+    role_l = (role or "").lower()
+    out_of_band = [
+        "senior", "sr.", "sr ", "staff", "principal", "director", "vp ",
+        "head of", "manager", "supervisor", "lead", "architect",
+        "fullstack", "full-stack", "typescript", "zendesk", "evergreen", "fde",
+    ]
+    return not any(bad in role_l for bad in out_of_band)
+
+
 @app.get("/api/jobs")
 def api_list_jobs():
-    """Return all tracked jobs enriched with PDF and Outreach Pack availability."""
+    """Return tracked jobs strictly within candidate's 0-3 yr experience band, deduplicated by URL."""
     sheets_mgr = get_sheets_manager()
     tracked = sheets_mgr.get_tracked_companies()
     enriched = []
+    seen_urls = set()
     for t in reversed(tracked):
+        job_url = t.get("job_url", "").strip()
+        role = t.get("role", "").strip()
+        if not _is_within_experience_band(role, job_url):
+            continue
+        url_key = job_url.lower()
+        if url_key in seen_urls:
+            continue
+        seen_urls.add(url_key)
+
         pdf_raw = t.get("pdf_path", "")
         pdf_name = os.path.basename(pdf_raw) if pdf_raw else ""
         safe_company = re.sub(r"[^\w\s-]", "", t.get("company", "")).strip().replace(" ", "_")
-        safe_role = re.sub(r"[^\w\s-]", "", t.get("role", "")).strip().replace(" ", "_")
+        safe_role = re.sub(r"[^\w\s-]", "", role).strip().replace(" ", "_")
         pack_name = f"Pack_{safe_company}_{safe_role}.md"
         enriched.append({
             "application_id": t.get("application_id", ""),
             "company": t.get("company", ""),
-            "role": t.get("role", ""),
+            "role": role,
             "status": t.get("status", ""),
-            "job_url": t.get("job_url", ""),
+            "job_url": job_url,
             "match_score": t.get("match_score", ""),
             "pdf_filename": pdf_name,
             "pdf_exists": bool(pdf_name and (OUTPUT_DIR / pdf_name).exists()),
