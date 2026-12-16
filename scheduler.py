@@ -695,7 +695,20 @@ def api_get_pack(filename: str):
             if line.startswith("- "):
                 prep_points.append(line[2:].strip())
 
+    hr_emails = []
+    m_emails = re.search(r"\*\*HR / Recruiting Emails[^:]*:\*\*\s*`([^`]+)`", text)
+    if m_emails and "not publicly" not in m_emails.group(1).lower():
+        hr_emails = [e.strip() for e in m_emails.group(1).split(",") if "@" in e]
+
+    def _extract_url(label: str) -> str:
+        m = re.search(rf"\*\*{re.escape(label)}:\*\*\s*(https?://\S+)", text)
+        return m.group(1).strip() if m else ""
+
     return {
+        "hr_emails": hr_emails,
+        "linkedin_recruiters_url": _extract_url("LinkedIn Recruiters & HR"),
+        "linkedin_hiring_mgr_url": _extract_url("LinkedIn Hiring Managers"),
+        "google_xray_url": _extract_url("Google LinkedIn X-Ray"),
         "linkedin_dm": linkedin_dm,
         "cover_letter": cover_letter,
         "prep_points": prep_points,

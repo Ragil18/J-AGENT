@@ -266,6 +266,8 @@ async function openDrawer(company, role, pdfFilename, packFilename) {
   document.getElementById("drawer-dm").textContent = packFilename ? "Loading..." : "No LinkedIn DM pack generated for this older entry yet.";
   document.getElementById("drawer-cl").textContent = packFilename ? "Loading..." : "No Cover Letter generated for this older entry yet.";
   document.getElementById("drawer-prep").innerHTML = "";
+  document.getElementById("drawer-hr-emails").innerHTML = "";
+  document.getElementById("drawer-hr-links").innerHTML = "";
 
   // Activate PDF tab by default
   switchDrawerTab("pdf");
@@ -278,6 +280,41 @@ async function openDrawer(company, role, pdfFilename, packFilename) {
         const data = await res.json();
         document.getElementById("drawer-dm").textContent = data.linkedin_dm || "Not available";
         document.getElementById("drawer-cl").textContent = data.cover_letter || "Not available";
+
+        const emailsBox = document.getElementById("drawer-hr-emails");
+        (data.hr_emails || []).forEach((em) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn-ghost btn-sm";
+          btn.textContent = `Copy: ${em}`;
+          btn.addEventListener("click", async () => {
+            await navigator.clipboard.writeText(em);
+            showToast(`Copied HR email: ${em}`, "success");
+          });
+          emailsBox.appendChild(btn);
+        });
+        if (!(data.hr_emails || []).length) {
+          emailsBox.innerHTML = `<span style="font-size:12px;color:var(--muted);">No public HR email found — use LinkedIn buttons below</span>`;
+        }
+
+        const linksBox = document.getElementById("drawer-hr-links");
+        const linkDefs = [
+          ["Find Recruiters on LinkedIn →", data.linkedin_recruiters_url, "btn-primary"],
+          ["Find Hiring Managers →", data.linkedin_hiring_mgr_url, "btn-emerald"],
+          ["Google LinkedIn X-Ray →", data.google_xray_url, "btn-ghost"]
+        ];
+        linkDefs.forEach(([label, href, cls]) => {
+          if (href) {
+            const a = document.createElement("a");
+            a.href = href;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.className = `btn ${cls} btn-sm`;
+            a.textContent = label;
+            linksBox.appendChild(a);
+          }
+        });
+
         const ul = document.getElementById("drawer-prep");
         (data.prep_points || []).forEach((pt) => {
           const li = document.createElement("li");

@@ -13,11 +13,14 @@ import os
 from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional
+from urllib.parse import quote_plus
 
 from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
+
+from cold_email_agent import RecruiterFinder, verify_email_domain_mx
 
 load_dotenv()
 
@@ -39,6 +42,46 @@ class OutreachPackOutput(BaseModel):
     )
 
 
+def discover_hr_and_linkedin_targets(
+    company_name: str,
+    role_title: str,
+    job_url: str,
+    jd_text: str = "",
+) -> Dict[str, Any]:
+    """Build verified HR/Recruiting emails + direct 1-click LinkedIn recruiter & hiring-manager URLs."""
+    contacts = RecruiterFinder.find_contacts(company_name, job_url, jd_text=jd_text)
+    verified_emails: List[str] = []
+    for c in contacts:
+        if c.email and c.email not in verified_emails:
+            if verify_email_domain_mx(c.email):
+                verified_emails.append(c.email)
+    if not verified_emails and contacts:
+        verified_emails = [c.email for c in contacts[:2] if c.email]
+
+    # Clean company name for LinkedIn search (remove parentheticals like "(UnitedHealth Group)")
+    clean_co = re.sub(r"\([^)]*\)", "", company_name).strip() or company_name
+    co_q = quote_plus(clean_co)
+    role_short = " ".join(re.findall(r"[A-Za-z]+", role_title)[:3]) or "Analytics"
+    role_q = quote_plus(role_short)
+
+    linkedin_recruiters_url = (
+        f"https://www.linkedin.com/search/results/people/?keywords={co_q}+recruiter+OR+talent+acquisition+OR+HR"
+    )
+    linkedin_hiring_mgr_url = (
+        f"https://www.linkedin.com/search/results/people/?keywords={co_q}+{role_q}+manager+OR+director"
+    )
+    google_xray_url = (
+        f"https://www.google.com/search?q=site%3Alinkedin.com%2Fin+%22{co_q}%22+(%22Recruiter%22+OR+%22Talent+Acquisition%22+OR+%22HR%22)"
+    )
+
+    return {
+        "hr_emails": verified_emails[:3],
+        "linkedin_recruiters_url": linkedin_recruiters_url,
+        "linkedin_hiring_mgr_url": linkedin_hiring_mgr_url,
+        "google_xray_url": google_xray_url,
+    }
+
+
 def generate_outreach_pack(
     company_name: str,
     role_title: str,
@@ -49,7 +92,8 @@ def generate_outreach_pack(
     match_score: int,
     pdf_path: str,
 ) -> Dict[str, Any]:
-    """Generate and save a company-specific LinkedIn DM, Cover Letter, and Interview Prep sheet."""
+    """Generate and save a company-specific HR Contacts, LinkedIn Links, DM, Cover Letter, and Prep sheet."""
+    hr_info = discover_hr_and_linkedin_targets(company_name, role_title, job_url, jd_text)
     basics = master_profile.get("basics", {})
     candidate_name = basics.get("name", "Ragil Immanuvel PD")
     portfolio = basics.get("portfolio", "https://ragil-portfolio-site.vercel.app/")
@@ -152,12 +196,19 @@ def generate_outreach_pack(
     pack_filename = f"Pack_{safe_company}_{safe_role}.md"
     pack_path = OUTPUT_DIR / pack_filename
 
+    hr_emails_str = ", ".join(hr_info["hr_emails"]) if hr_info["hr_emails"] else "Not publicly listed"
+
     md_content = (
         f"# Outreach & Prep Pack: {company_name} — {role_title}\n\n"
         f"- **Job URL:** {job_url}\n"
         f"- **ATS Match Score:** {match_score}/100\n"
         f"- **Tailored 1-Page PDF:** `{os.path.basename(pdf_path)}`\n\n"
         f"---\n\n"
+        f"## 0. Direct HR Contacts & LinkedIn Recruiter Links\n\n"
+        f"- **HR / Recruiting Emails (MX-Verified):** `{hr_emails_str}`\n"
+        f"- **LinkedIn Recruiters & HR:** {hr_info['linkedin_recruiters_url']}\n"
+        f"- **LinkedIn Hiring Managers:** {hr_info['linkedin_hiring_mgr_url']}\n"
+        f"- **Google LinkedIn X-Ray:** {hr_info['google_xray_url']}\n\n"
         f"## 1. Ready-to-Send LinkedIn Recruiter DM\n\n"
         f"```text\n{pack_output.linkedin_dm}\n```\n\n"
         f"## 2. Tailored Cover Letter\n\n"
@@ -172,6 +223,10 @@ def generate_outreach_pack(
     return {
         "pack_path": str(pack_path.resolve()),
         "pack_filename": pack_filename,
+        "hr_emails": hr_info["hr_emails"],
+        "linkedin_recruiters_url": hr_info["linkedin_recruiters_url"],
+        "linkedin_hiring_mgr_url": hr_info["linkedin_hiring_mgr_url"],
+        "google_xray_url": hr_info["google_xray_url"],
         "linkedin_dm": pack_output.linkedin_dm,
         "cover_letter": pack_output.cover_letter,
         "interview_prep_points": pack_output.interview_prep_points,

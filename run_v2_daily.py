@@ -119,6 +119,8 @@ async def run_daily_v2(max_jobs: int = 5) -> List[Dict[str, Any]]:
                 "url": url,
                 "pdf_filename": os.path.basename(pdf_path),
                 "pack_filename": pack["pack_filename"],
+                "hr_emails": pack.get("hr_emails", []),
+                "linkedin_recruiters_url": pack.get("linkedin_recruiters_url", ""),
                 "linkedin_dm": pack["linkedin_dm"],
             })
 
@@ -159,10 +161,13 @@ def write_daily_digest(results: List[Dict[str, Any]]) -> Path:
         )
 
     lines.append("")
-    lines.append("### Ready-to-Copy LinkedIn Recruiter DMs")
+    lines.append("### Ready-to-Copy LinkedIn Recruiter DMs & Direct HR Contacts")
     lines.append("")
     for r in results:
+        hr_list = ", ".join(f"`{e}`" for e in r.get("hr_emails", [])) or "Use LinkedIn link"
+        li_link = r.get("linkedin_recruiters_url", "")
         lines.append(f"#### {r['company']} — {r['role']} (`{r['pdf_filename']}`)")
+        lines.append(f"- **HR Emails:** {hr_list} | **[Find Recruiters on LinkedIn]({li_link})**")
         lines.append(f"```text\n{r['linkedin_dm']}\n```")
         lines.append("")
 
