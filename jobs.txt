@@ -1,5 +1,9 @@
-# Auto-Discovered Live Job Openings v2 (2026-12-17 10:48)
+# Auto-Discovered Live Job Openings v2 (2026-12-18 10:21)
 # Priority #1: Healthcare | Tier 2: India Tech/FinTech/SaaS | Tier 3: Global Remote
 
 # [P1 | Healthcare] Included Health - Analyst, Client Analytics (Remote)
 https://jobs.lever.co/includedhealth/9b76562f-8355-4d20-8e15-48feefe1ce93
+# [P3 | Remote Tech] GitLab - Data Scientist, Enterprise Analytics (Remote, United Kingdom)
+https://job-boards.greenhouse.io/gitlab/jobs/8963786002
+# [P3 | FinTech] Stripe - Startup Products Strategy & Operations, Insights & Analytics (Remote US)
+https://stripe.com/jobs/search?gh_jid=8234710
