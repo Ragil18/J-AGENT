@@ -563,6 +563,27 @@ class CustomOutreachRequest(BaseModel):
     role: str = "Data Analyst / AI Automation Engineer"
 
 
+class TailorUrlRequest(BaseModel):
+    job_url: str
+    company_name: Optional[str] = ""
+    role_title: Optional[str] = ""
+
+
+class JobNoteRequest(BaseModel):
+    key: str
+    note: str = ""
+    followup_date: str = ""
+
+
+class ProfileUpdateRequest(BaseModel):
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    location: Optional[str] = None
+    notice_period: Optional[str] = None
+    expected_ctc: Optional[str] = None
+    portfolio: Optional[str] = None
+
+
 # ====================================================================
 # Health & Protected Endpoints
 # ====================================================================
@@ -838,6 +859,186 @@ def api_outreach_custom(payload: CustomOutreachRequest):
         raise HTTPException(status_code=400, detail="Company name is required.")
     card = _build_linkedin_outreach_card(company, role)
     return {"card": card}
+
+
+NOTES_FILE = OUTPUT_DIR / "job_notes.json"
+
+
+def _load_notes() -> dict:
+    import json
+    if not NOTES_FILE.exists():
+        return {}
+    try:
+        return json.loads(NOTES_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+@app.get("/api/notes")
+def api_get_notes():
+    """Return all saved per-job private notes and follow-up dates."""
+    return {"notes": _load_notes()}
+
+
+@app.post("/api/notes")
+def api_save_note(payload: JobNoteRequest):
+    """Persist a private note and optional follow-up date for a tracked job."""
+    import json
+    notes = _load_notes()
+    notes[payload.key.strip()] = {
+        "note": payload.note.strip(),
+        "followup_date": payload.followup_date.strip(),
+        "updated_at": datetime.now().isoformat(),
+    }
+    NOTES_FILE.write_text(json.dumps(notes, indent=2), encoding="utf-8")
+    return {"saved": True, "key": payload.key, "entry": notes[payload.key.strip()]}
+
+
+@app.post("/api/profile")
+def api_update_profile(payload: ProfileUpdateRequest):
+    """Safely update editable candidate basics in master_profile.json (experience stays locked)."""
+    import json
+    profile_path = Path("master_profile.json")
+    if not profile_path.exists():
+        raise HTTPException(status_code=404, detail="master_profile.json not found.")
+    data = json.loads(profile_path.read_text(encoding="utf-8"))
+    basics = data.setdefault("basics", {})
+    for field in ("email", "phone", "location", "notice_period", "expected_ctc", "portfolio"):
+        val = getattr(payload, field)
+        if val is not None and val.strip():
+            basics[field] = val.strip()
+    profile_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    return {"saved": True, "basics": basics}
+
+
+@app.get("/api/analytics")
+def api_get_analytics():
+    """Compute live application funnel, ATS score distribution, and role-track mix."""
+    sheets_mgr = get_sheets_manager()
+    tracked = sheets_mgr.get_tracked_companies()
+    seen = set()
+    valid = []
+    for t in reversed(tracked):
+        url = t.get("job_url", "").strip()
+        role = t.get("role", "").strip()
+        if not _is_within_experience_band(role, url):
+            continue
+        if url.lower() in seen:
+            continue
+        seen.add(url.lower())
+        valid.append(t)
+
+    funnel = {"ready": 0, "applied": 0, "interview": 0, "offer": 0, "rejected": 0}
+    tracks = {"AI & Automation": 0, "Data & BI Analytics": 0, "Implementation & Solutions": 0, "Healthcare & Clinical": 0}
+    scores = {"90+": 0, "80-89": 0, "<80": 0}
+
+    for j in valid:
+        st = (j.get("status") or "").lower()
+        if "offer" in st:
+            funnel["offer"] += 1
+        elif "rejected" in st:
+            funnel["rejected"] += 1
+        elif "interview" in st or "assessment" in st:
+            funnel["interview"] += 1
+        elif "applied" in st:
+            funnel["applied"] += 1
+        else:
+            funnel["ready"] += 1
+
+        blob = f"{j.get('company', '')} {j.get('role', '')}".lower()
+        if any(k in blob for k in ["implementation", "solutions", "onboarding", "integration"]):
+            tracks["Implementation & Solutions"] += 1
+        elif any(k in blob for k in ["ai", "ml", "automation", "vision", "llm", "agent"]):
+            tracks["AI & Automation"] += 1
+        elif any(k in blob for k in ["health", "clinical", "optum", "athena", "philips", "citiustech", "oscar", "included"]):
+            tracks["Healthcare & Clinical"] += 1
+        else:
+            tracks["Data & BI Analytics"] += 1
+
+        sc = int(j.get("match_score") or 85)
+        if sc >= 90:
+            scores["90+"] += 1
+        elif sc >= 80:
+            scores["80-89"] += 1
+        else:
+            scores["<80"] += 1
+
+    return {
+        "total": len(valid),
+        "funnel": funnel,
+        "tracks": tracks,
+        "scores": scores,
+    }
+
+
+@app.post("/api/tailor-url")
+async def api_tailor_url(payload: TailorUrlRequest):
+    """On-demand Quick-Tailor: scrape any pasted job URL, generate 1-page PDF + Next-Level Study Pack, and log."""
+    from urllib.parse import urlparse
+    from outreach_pack import generate_outreach_pack
+
+    url = payload.job_url.strip()
+    if not url.startswith("http://") and not url.startswith("https://"):
+        raise HTTPException(status_code=400, detail="Please enter a valid http:// or https:// job URL.")
+
+    scraped = await scrape_jd_node({"job_url": url})
+    jd_text = scraped.get("jd_text", "")
+
+    # Infer company & role if user left them blank
+    company = (payload.company_name or "").strip()
+    if not company:
+        host = urlparse(url).netloc.replace("www.", "").replace("careers.", "").replace("jobs.", "")
+        company = host.split(".")[0].replace("-", " ").title() or "Target Company"
+
+    role = (payload.role_title or "").strip()
+    if not role:
+        lines = [ln.strip() for ln in jd_text.splitlines() if 4 <= len(ln.strip()) <= 75]
+        role = "Data & AI Automation Analyst"
+        for ln in lines[:12]:
+            if any(k in ln.lower() for k in ["engineer", "analyst", "developer", "scientist", "implementation", "solutions", "automation", "data", "ai", "ml"]):
+                role = ln
+                break
+
+    tailored = tailor_resume_node({
+        "job_url": url,
+        "company_name": company,
+        "role_title": role,
+        "jd_text": jd_text,
+    })
+    pdf_res = await generate_pdf_node(tailored)
+    pdf_path = pdf_res.get("pdf_path", "")
+
+    pack = generate_outreach_pack(
+        company_name=tailored.get("company_name", company),
+        role_title=tailored.get("role_title", role),
+        job_url=url,
+        jd_text=jd_text,
+        tailored_resume=tailored.get("tailored_resume", {}),
+        master_profile=tailored.get("master_profile", {}),
+        match_score=tailored.get("match_score", 88),
+        pdf_path=pdf_path,
+    )
+
+    sheets_mgr = get_sheets_manager()
+    app_id = sheets_mgr.log_new_application(
+        company=tailored.get("company_name", company),
+        role=tailored.get("role_title", role),
+        job_url=url,
+        match_score=tailored.get("match_score", 88),
+        missing_skills=tailored.get("missing_critical_skills", []),
+        pdf_path=pdf_path,
+        status="Resume & Pack Ready",
+    )
+
+    return {
+        "app_id": app_id,
+        "company": tailored.get("company_name", company),
+        "role": tailored.get("role_title", role),
+        "match_score": tailored.get("match_score", 88),
+        "pdf_filename": os.path.basename(pdf_path),
+        "pack_filename": pack["pack_filename"],
+        "job_url": url,
+    }
 
 
 @app.post("/discover-jobs")

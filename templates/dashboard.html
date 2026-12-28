@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>J-Agent v2 — Career Command Center</title>
+  <title>J-Agent v3 — Career OS</title>
   <link rel="stylesheet" href="/static/dashboard.css">
 </head>
 <body>
@@ -12,12 +12,17 @@
     <aside class="sidebar">
       <div class="sidebar-top">
         <div class="logo-row">
-          <div class="logo-mark">J</div>
+          <div class="logo-mark">J3</div>
           <div>
-            <div class="logo-title">J-Agent v2</div>
-            <div class="logo-sub">Career Command Center</div>
+            <div class="logo-title">J-Agent v3</div>
+            <div class="logo-sub">Personal Career OS</div>
           </div>
         </div>
+
+        <button type="button" id="cmd-trigger" class="cmd-trigger">
+          <span>Quick Command...</span>
+          <kbd>Ctrl K</kbd>
+        </button>
 
         <nav class="nav-list">
           <button type="button" class="nav-item active" data-view="list">
@@ -26,11 +31,15 @@
           </button>
           <button type="button" class="nav-item" data-view="kanban">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="5" height="15" rx="1"/></svg>
-            <span>Kanban Pipeline</span>
+            <span>Drag Kanban</span>
           </button>
           <button type="button" class="nav-item" data-view="outreach">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
             <span>LinkedIn Hiring Team</span>
+          </button>
+          <button type="button" class="nav-item" data-view="analytics">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span>Analytics &amp; Funnel</span>
           </button>
           <button type="button" class="nav-item" data-view="profile">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -44,7 +53,7 @@
           <div class="cand-avatar">RI</div>
           <div class="cand-meta">
             <div class="cand-name">Ragil Immanuvel</div>
-            <div class="cand-role">0–3 yrs &bull; AI &amp; Data Analytics</div>
+            <div class="cand-role">0–3 yrs &bull; AI, Data &amp; Impl</div>
           </div>
         </div>
 
@@ -65,9 +74,9 @@
         <div>
           <div class="title-row">
             <h1 id="view-heading">Jobs Feed</h1>
-            <span class="pill-live">0–3 Yrs Filter Active</span>
+            <span class="pill-live">0–3 Yrs &bull; Chennai &amp; Remote</span>
           </div>
-          <p class="subtitle">Best-Fit AI Automation, Data &amp; BI Analytics (All Industries) &bull; Chennai &amp; Remote &bull; 1-Page ATS Resumes</p>
+          <p class="subtitle">AI Automation, Data/BI Analytics &amp; Technical Implementation &bull; 1-Page ATS PDFs + Study Guides</p>
         </div>
         <div class="header-actions">
           <button type="button" id="discover-btn" class="btn btn-emerald">
@@ -81,6 +90,14 @@
         </div>
       </header>
 
+      <!-- Quick-Tailor Any Job URL Bar -->
+      <section class="quick-tailor-bar">
+        <form id="quick-tailor-form" class="quick-tailor-form">
+          <input id="qt-url" class="search-input" type="url" required placeholder="Paste ANY job URL (Freshworks, Zoho, Elements, Greenhouse...) to generate 1-Page PDF + Study Pack instantly...">
+          <button type="submit" id="qt-btn" class="btn btn-primary">Tailor Now &rarr;</button>
+        </form>
+      </section>
+
       {% if notice_text %}
       <div class="notice">{{ notice_text }}</div>
       {% endif %}
@@ -90,12 +107,12 @@
         <div class="kpi-card">
           <div class="kpi-label">Matched Jobs</div>
           <div class="kpi-value" id="kpi-total">0</div>
-          <div class="kpi-sub">Strictly 0–3 yrs experience</div>
+          <div class="kpi-sub">Strictly 0–3 yrs &bull; No MIS</div>
         </div>
         <div class="kpi-card accent-emerald">
-          <div class="kpi-label">Healthcare Priority #1</div>
-          <div class="kpi-value" id="kpi-hc">0</div>
-          <div class="kpi-sub">Neuberg Diagnostics track</div>
+          <div class="kpi-label">90%+ Top Matches</div>
+          <div class="kpi-value" id="kpi-top">0</div>
+          <div class="kpi-sub">Highest callback potential</div>
         </div>
         <div class="kpi-card accent-blue">
           <div class="kpi-label">Avg ATS Match</div>
@@ -103,16 +120,16 @@
           <div class="kpi-sub">Zero-fabrication verified</div>
         </div>
         <div class="kpi-card accent-violet">
-          <div class="kpi-label">Outreach Packs</div>
+          <div class="kpi-label">Study &amp; Outreach Packs</div>
           <div class="kpi-value" id="kpi-packs">0</div>
-          <div class="kpi-sub">DM + Cover Letter + Prep</div>
+          <div class="kpi-sub">PDF + DM + Coding + STAR</div>
         </div>
       </section>
 
-      <!-- Filter & Sort Bar (shown on List & Kanban) -->
+      <!-- Filter & Sort Bar -->
       <section id="controls-bar" class="controls-bar">
         <div class="search-wrap">
-          <input id="search-box" class="search-input" type="text" placeholder="Search company, role, or stage...">
+          <input id="search-box" class="search-input" type="text" placeholder="Search company, role, or stage... (press /)">
           <select id="sort-select" class="sort-select">
             <option value="newest">Sort: Newest First</option>
             <option value="score">Sort: Highest ATS Match</option>
@@ -121,7 +138,7 @@
         </div>
         <div class="filter-pills">
           <button type="button" class="pill active" data-filter="all">All</button>
-          <button type="button" class="pill" data-filter="healthcare">Healthcare P1</button>
+          <button type="button" class="pill" data-filter="top90">90%+ Top Fit</button>
           <button type="button" class="pill" data-filter="ready">Pack Ready</button>
           <button type="button" class="pill" data-filter="applied">Applied</button>
           <button type="button" class="pill" data-filter="interview">Interview</button>
@@ -137,7 +154,7 @@
                 <th>Company &amp; Role</th>
                 <th>ATS Score</th>
                 <th>Pipeline Stage</th>
-                <th>Assets</th>
+                <th>Assets &amp; Study Hub</th>
                 <th>Apply</th>
               </tr>
             </thead>
@@ -148,21 +165,21 @@
         </div>
       </section>
 
-      <!-- VIEW 2: Kanban Pipeline Board -->
+      <!-- VIEW 2: Drag-and-Drop Kanban Pipeline Board -->
       <section id="view-kanban" class="kanban-board view-section hidden">
-        <div class="kanban-col">
+        <div class="kanban-col" data-drop-status="Resume & Pack Ready">
           <div class="kanban-col-head"><span>Ready to Apply</span><span class="col-count" id="cnt-ready">0</span></div>
           <div class="kanban-cards" id="col-ready"></div>
         </div>
-        <div class="kanban-col">
+        <div class="kanban-col" data-drop-status="Applied - Awaiting Response">
           <div class="kanban-col-head"><span>Applied</span><span class="col-count" id="cnt-applied">0</span></div>
           <div class="kanban-cards" id="col-applied"></div>
         </div>
-        <div class="kanban-col">
+        <div class="kanban-col" data-drop-status="Interview Scheduled">
           <div class="kanban-col-head"><span>Interview / Task</span><span class="col-count" id="cnt-interview">0</span></div>
           <div class="kanban-cards" id="col-interview"></div>
         </div>
-        <div class="kanban-col">
+        <div class="kanban-col" data-drop-status="Offer">
           <div class="kanban-col-head"><span>Offer / Closed</span><span class="col-count" id="cnt-closed">0</span></div>
           <div class="kanban-cards" id="col-closed"></div>
         </div>
@@ -171,15 +188,13 @@
       <!-- VIEW 3: LinkedIn Hiring Team Outreach Hub -->
       <section id="view-outreach" class="view-section hidden">
         <div class="panel" style="margin-bottom:18px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-            <div>
-              <h3 style="font-size:16px;">Target Any Company on LinkedIn</h3>
-              <p style="font-size:12.5px;color:var(--muted);margin-top:2px;">Type any company (e.g., Zoho, Freshworks, Chargebee, Swiggy, Elements Energies) to generate instant Recruiter, Hiring Manager &amp; Referral links + DMs.</p>
-            </div>
+          <div style="margin-bottom:12px;">
+            <h3 style="font-size:16px;">Target Any Company on LinkedIn</h3>
+            <p style="font-size:12.5px;color:var(--muted);margin-top:2px;">Type any company (e.g., Freshworks, Chargebee, Zoho, Swiggy, Elements Energies) for instant Recruiter, Hiring Manager &amp; Referral links + DMs.</p>
           </div>
           <form id="custom-outreach-form" style="display:flex;flex-wrap:wrap;gap:10px;">
             <input id="custom-company" class="search-input" type="text" required placeholder="Company name (e.g., Freshworks)" style="flex:1;min-width:200px;">
-            <input id="custom-role" class="search-input" type="text" placeholder="Target role (e.g., Data Analyst / AI Automation)" style="flex:1;min-width:220px;">
+            <input id="custom-role" class="search-input" type="text" placeholder="Target role (e.g., Technical Implementation Engineer)" style="flex:1;min-width:220px;">
             <button type="submit" id="custom-outreach-btn" class="btn btn-primary">Find Hiring Team &rarr;</button>
           </form>
         </div>
@@ -189,7 +204,25 @@
         </div>
       </section>
 
-      <!-- VIEW 4: Verified Candidate Profile -->
+      <!-- VIEW 4: Analytics & Funnel Dashboard -->
+      <section id="view-analytics" class="view-section hidden">
+        <div class="analytics-grid">
+          <div class="panel">
+            <h3 style="font-size:15.5px;margin-bottom:14px;">Application Pipeline Funnel</h3>
+            <div id="chart-funnel" class="bar-chart"></div>
+          </div>
+          <div class="panel">
+            <h3 style="font-size:15.5px;margin-bottom:14px;">Role Track Distribution</h3>
+            <div id="chart-tracks" class="bar-chart"></div>
+          </div>
+          <div class="panel">
+            <h3 style="font-size:15.5px;margin-bottom:14px;">ATS Match Score Quality</h3>
+            <div id="chart-scores" class="bar-chart"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: Editable Candidate Profile -->
       <section id="view-profile" class="panel view-section hidden">
         <div id="profile-content" class="profile-grid">
           <div class="empty-state">Loading master_profile.json...</div>
@@ -198,13 +231,13 @@
     </main>
   </div>
 
-  <!-- Right Slide-Over Inspector Drawer (Live PDF Preview + DM / Cover Letter / Prep) -->
+  <!-- Right Slide-Over Inspector Drawer -->
   <div id="drawer-backdrop" class="drawer-backdrop">
     <aside class="drawer-panel">
       <div class="drawer-header">
         <div>
           <h3 id="drawer-title">Job Inspector</h3>
-          <p id="drawer-sub" class="drawer-sub">Tailored 1-Page ATS PDF &amp; Outreach Assets</p>
+          <p id="drawer-sub" class="drawer-sub">Tailored 1-Page ATS PDF &amp; Study Hub</p>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
           <a id="drawer-download-pdf" href="#" class="btn btn-emerald btn-sm">Download PDF</a>
@@ -213,10 +246,11 @@
       </div>
 
       <div class="drawer-tabs">
-        <button type="button" class="dtab active" data-tab="pdf">1-Page PDF Preview</button>
+        <button type="button" class="dtab active" data-tab="pdf">1-Page PDF</button>
         <button type="button" class="dtab" data-tab="dm">LinkedIn DM</button>
         <button type="button" class="dtab" data-tab="cl">Cover Letter</button>
-        <button type="button" class="dtab" data-tab="prep">Interview Prep</button>
+        <button type="button" class="dtab" data-tab="prep">Study Hub</button>
+        <button type="button" class="dtab" data-tab="notes">Notes &amp; Follow-Up</button>
       </div>
 
       <div class="drawer-body">
@@ -247,12 +281,35 @@
         </div>
 
         <div id="tab-prep" class="tab-pane">
-          <div id="drawer-study-hub" class="study-hub">
-            <ul id="drawer-prep" class="prep-list"></ul>
+          <div id="drawer-study-hub" class="study-hub"></div>
+        </div>
+
+        <div id="tab-notes" class="tab-pane">
+          <div class="study-card">
+            <h4>Private Notes &amp; Follow-Up Reminder</h4>
+            <form id="note-form" style="display:flex;flex-direction:column;gap:12px;">
+              <div>
+                <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600;">Follow-Up Date</label>
+                <input id="note-date" type="date" class="search-input" style="width:100%;">
+              </div>
+              <div>
+                <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600;">Recruiter Name / Interview Notes</label>
+                <textarea id="note-text" rows="6" class="search-input" style="width:100%;resize:vertical;" placeholder="e.g., Messaged Priya on LinkedIn, round 1 SQL test scheduled Friday..."></textarea>
+              </div>
+              <button type="submit" class="btn btn-emerald" style="align-self:flex-start;">Save Note</button>
+            </form>
           </div>
         </div>
       </div>
     </aside>
+  </div>
+
+  <!-- Ctrl+K Command Palette Modal -->
+  <div id="cmd-backdrop" class="cmd-backdrop">
+    <div class="cmd-modal">
+      <input id="cmd-input" type="text" class="cmd-input" placeholder="Type a command or company name... (Esc to close)" autocomplete="off">
+      <div id="cmd-results" class="cmd-results"></div>
+    </div>
   </div>
 
   <!-- Toast Container -->
