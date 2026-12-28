@@ -1,41 +1,72 @@
-"""Live Active Job Discovery Engine v2 (100% Free Public ATS & Remote APIs).
+"""Live Active Job Discovery Engine v3 (Open-Web LinkedIn/Indeed + 45+ ATS Boards).
 
 Market Focus:
-  - India Hubs: Chennai, Bengaluru, Hyderabad, Pune, Mumbai, NCR, Remote India
-  - Global Remote: Worldwide / APAC Remote
+  - Strictly Chennai & Remote (India Remote / Global Remote)
+  - Experience Band: 0–3 years (excludes Senior/Lead/Manager/MIS/Data Entry)
+  - Best-Fit All-Industry: AI Automation, Data/BI Analytics, Technical Implementation & Healthcare
 
-Priority Ranking:
-  - Priority 1: Healthcare, HealthTech, Diagnostics & Clinical Data (India + Global Remote)
-  - Priority 2: Cross-Industry (PropTech, FinTech, AI, Data/BI) in India
-  - Priority 3: Cross-Industry Global Remote
-
-Zero-cost public endpoints (no API keys required):
-  - Greenhouse Public Boards API (boards-api.greenhouse.io)
-  - Lever Public Postings API (api.lever.co)
-  - Remotive Free Remote Jobs API (remotive.com/api/remote-jobs)
-  - Jobicy Free Remote Jobs API (jobicy.com/api/v2/remote-jobs)
+Free Open-Web Sources (Zero API Keys, $0):
+  1. Live LinkedIn Jobs & Indeed India Search:
+     - Uses python-jobspy (LinkedIn + Indeed India) when available
+     - Plus pure-Python LinkedIn Public Guest Jobs API fetcher (works everywhere, zero C-ext)
+  2. 45+ India/Chennai SaaS, FinTech, AI & HealthTech ATS Boards:
+     - Greenhouse Public Boards API
+     - Lever Public Postings API
+     - Ashby Public Job Boards API
+  3. Remotive Free Remote Jobs API
 """
 
 from __future__ import annotations
 
 import argparse
 from datetime import datetime, timedelta, timezone
+import html as html_lib
 import json
 import logging
 from pathlib import Path
+import re
 from typing import Any, Dict, List
+from urllib.parse import quote_plus
 
 import requests
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [JOB_FINDER_V2 %(levelname)s] %(message)s")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [JOB_FINDER_V3 %(levelname)s] %(message)s")
 logger = logging.getLogger("job_finder")
 
 # ====================================================================
-# Curated Public ATS Boards (Priority #1 Healthcare + India Tech + Global)
+# 1. Expanded India/Chennai SaaS, Tech, AI & HealthTech ATS Boards
 # ====================================================================
 
 GREENHOUSE_BOARDS = [
-    # Priority #1: Healthcare & HealthTech
+    # Chennai & India SaaS / Implementation / FinTech / AI Hubs
+    ("freshworks", "Freshworks", "SaaS / Chennai"),
+    ("chargebee", "Chargebee", "SaaS / Chennai"),
+    ("rocketlane", "Rocketlane", "SaaS / Chennai"),
+    ("kissflow", "Kissflow", "SaaS / Chennai"),
+    ("superops", "SuperOps", "SaaS / Chennai"),
+    ("plivo", "Plivo", "SaaS / India"),
+    ("postman", "Postman", "SaaS / India"),
+    ("browserstack", "BrowserStack", "SaaS / India"),
+    ("razorpay", "Razorpay", "FinTech / India"),
+    ("phonepe", "PhonePe", "FinTech / India"),
+    ("groww", "Groww", "FinTech / India"),
+    ("swiggy", "Swiggy", "Tech / India"),
+    ("whatfix", "Whatfix", "SaaS / India"),
+    ("clevertap", "CleverTap", "SaaS / India"),
+    ("moengage", "MoEngage", "SaaS / India"),
+    ("darwinbox", "Darwinbox", "SaaS / India"),
+    ("hasura", "Hasura", "Data / India"),
+    ("atlan", "Atlan", "Data / Remote"),
+    ("hevodata", "Hevo Data", "Data / India"),
+    ("gupshup", "Gupshup", "AI / Automation"),
+    ("druva", "Druva", "Cloud / India"),
+    ("mindtickle", "Mindtickle", "SaaS / India"),
+    ("sprinklr", "Sprinklr", "AI / SaaS"),
+    ("stripe", "Stripe", "FinTech"),
+    ("databricks", "Databricks", "Data / AI"),
+    ("scaleai", "Scale AI", "AI"),
+    ("gitlab", "GitLab", "Remote Tech"),
+    # HealthTech
     ("flatironhealth", "Flatiron Health", "Healthcare"),
     ("tempus", "Tempus AI", "Healthcare"),
     ("oscar", "Oscar Health", "Healthcare"),
@@ -46,28 +77,36 @@ GREENHOUSE_BOARDS = [
     ("color", "Color Health", "Healthcare"),
     ("includedhealth", "Included Health", "Healthcare"),
     ("omadahealth", "Omada Health", "Healthcare"),
-    # India-Hiring Tech, FinTech, SaaS & AI Hubs (Chennai / Bengaluru / Hyderabad)
-    ("razorpay", "Razorpay", "FinTech"),
-    ("phonepe", "PhonePe", "FinTech"),
-    ("stripe", "Stripe", "FinTech"),
-    ("postman", "Postman", "SaaS / Tech"),
-    ("browserstack", "BrowserStack", "SaaS / Tech"),
-    ("chargebee", "Chargebee", "SaaS / Chennai"),
-    ("freshworks", "Freshworks", "SaaS / Chennai"),
-    ("databricks", "Databricks", "Data / AI"),
-    ("scaleai", "Scale AI", "AI"),
-    ("gitlab", "GitLab", "Remote Tech"),
 ]
 
 LEVER_BOARDS = [
-    # Priority #1: Healthcare & HealthTech
+    ("nobroker", "NoBroker", "PropTech / India"),
+    ("meesho", "Meesho", "E-Commerce / India"),
+    ("cred", "CRED", "FinTech / India"),
     ("ro", "Ro", "Healthcare"),
     ("color", "Color Health", "Healthcare"),
     ("includedhealth", "Included Health", "Healthcare"),
-    # India PropTech, FinTech & SaaS
-    ("nobroker", "NoBroker", "PropTech"),
-    ("meesho", "Meesho", "E-Commerce"),
-    ("cred", "CRED", "FinTech"),
+    ("hevodata", "Hevo Data", "Data / India"),
+    ("atlan", "Atlan", "Data / Remote"),
+]
+
+ASHBY_BOARDS = [
+    ("atlan", "Atlan", "Data / Remote"),
+    ("linear", "Linear", "Remote SaaS"),
+    ("supabase", "Supabase", "Remote Data"),
+    ("posthog", "PostHog", "Remote Analytics"),
+    ("langchain", "LangChain", "Remote AI"),
+    ("perplexity", "Perplexity", "AI"),
+]
+
+# Live Open-Web Search Queries (Chennai & India Remote)
+OPEN_WEB_QUERIES = [
+    ("Data Analyst", "Chennai, Tamil Nadu, India"),
+    ("AI Automation Engineer", "Chennai, Tamil Nadu, India"),
+    ("Implementation Engineer", "Chennai, Tamil Nadu, India"),
+    ("Power BI Developer", "Chennai, Tamil Nadu, India"),
+    ("Data Analyst", "Remote, India"),
+    ("Technical Implementation Engineer", "Remote, India"),
 ]
 
 TARGET_ROLE_KEYWORDS = [
@@ -179,8 +218,8 @@ US_ONLY_BLOCKERS = [
 
 
 def is_role_relevant(title: str) -> bool:
-    """Return True if title matches target analytics/automation/healthcare roles and isn't executive/lead."""
-    t = title.lower()
+    """Return True if title matches target roles and isn't executive/lead/MIS."""
+    t = (title or "").lower()
     if any(bad in t for bad in EXCLUDED_SENIOR_TITLES):
         return False
     return any(kw in t for kw in TARGET_ROLE_KEYWORDS)
@@ -191,15 +230,12 @@ def classify_location(location: str, description: str = "") -> str:
     loc = (location or "").lower()
     desc = (description or "")[:1500].lower()
 
-    # 1. Always accept Chennai / Tamil Nadu
     if any(ch in loc for ch in CHENNAI_LOCATIONS):
         return "chennai"
 
-    # 2. Reject explicit US/UK/EU/Canada-only remote locks
     if any(b in loc for b in US_ONLY_BLOCKERS) or any(b in desc for b in US_ONLY_BLOCKERS):
         return ""
 
-    # 3. Accept India Remote or Global Remote (reject non-Chennai onsite cities)
     if any(ok in loc for ok in REMOTE_LOCATIONS):
         if "remote" in loc and any(
             us in loc
@@ -212,25 +248,156 @@ def classify_location(location: str, description: str = "") -> str:
 
 
 def _compute_priority(industry: str, loc_tier: str) -> int:
-    # Rank by Best-Fit & Location (Chennai -> Remote) across all industries (no single-industry lock)
-    if loc_tier == "chennai":
-        return 1
-    return 2
+    # Best-Fit All-Industry: Chennai first (P1), Remote second (P2)
+    return 1 if loc_tier == "chennai" else 2
 
+
+# ====================================================================
+# Open-Web Source 1A: python-jobspy (LinkedIn + Indeed India)
+# ====================================================================
+
+def fetch_jobspy_open_web(results_per_query: int = 8) -> List[Dict[str, Any]]:
+    """Query LinkedIn Jobs & Indeed India via python-jobspy when installed."""
+    try:
+        from jobspy import scrape_jobs
+    except Exception:
+        return []
+
+    discovered: List[Dict[str, Any]] = []
+    for query, loc in OPEN_WEB_QUERIES[:4]:
+        try:
+            df = scrape_jobs(
+                site_name=["linkedin", "indeed"],
+                search_term=query,
+                location=loc,
+                results_wanted=results_per_query,
+                hours_old=168,  # Last 7 days
+                country_indeed="India",
+                verbose=0,
+            )
+            if df is None or df.empty:
+                continue
+            for _, row in df.iterrows():
+                title = str(row.get("title") or "").strip()
+                company = str(row.get("company") or "").strip()
+                location = str(row.get("location") or loc).strip()
+                job_url = str(row.get("job_url") or "").strip()
+                is_remote = bool(row.get("is_remote"))
+
+                if not job_url or not company or not is_role_relevant(title):
+                    continue
+                loc_str = f"{location} Remote" if is_remote and "remote" not in location.lower() else location
+                loc_tier = classify_location(loc_str)
+                if not loc_tier:
+                    continue
+
+                discovered.append({
+                    "company": company,
+                    "industry": "Open Web",
+                    "priority": _compute_priority("Open Web", loc_tier),
+                    "location_tier": loc_tier,
+                    "title": title,
+                    "location": loc_str,
+                    "url": job_url,
+                    "source": str(row.get("site") or "JobSpy").title(),
+                    "updated_at": str(row.get("date_posted") or ""),
+                })
+        except Exception as e:
+            logger.debug(f"JobSpy query '{query}' ({loc}) skipped: {e}")
+
+    return discovered
+
+
+# ====================================================================
+# Open-Web Source 1B: Pure-Python LinkedIn Public Guest Jobs Fetcher
+# ====================================================================
+
+def fetch_linkedin_public_guest_jobs(limit_per_query: int = 10) -> List[Dict[str, Any]]:
+    """Fetch fresh (<7 days) Chennai & India Remote jobs from LinkedIn's public guest search endpoint."""
+    discovered: List[Dict[str, Any]] = []
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+
+    for query, loc in OPEN_WEB_QUERIES:
+        is_remote_query = "remote" in loc.lower()
+        params = {
+            "keywords": query,
+            "location": "India" if is_remote_query else loc,
+            "f_TPR": "r604800",  # Past 7 days
+            "start": "0",
+        }
+        if is_remote_query:
+            params["f_WT"] = "2"  # LinkedIn Remote filter
+
+        url = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
+        try:
+            resp = requests.get(url, params=params, headers=headers, timeout=10)
+            if resp.status_code != 200 or not resp.text:
+                continue
+
+            # Parse job cards cleanly with regex (zero lxml/C-ext dependency)
+            cards = resp.text.split("<li>")[1:]
+            count = 0
+            for card in cards:
+                if count >= limit_per_query:
+                    break
+                m_url = re.search(r'href="(https://[^"]*linkedin\.com/jobs/view/[^"?]+)', card)
+                m_title = re.search(r'base-search-card__title[^>]*>\s*(.*?)\s*</h3>', card, re.S)
+                m_comp = re.search(r'base-search-card__subtitle[^>]*>.*?(?:<a[^>]*>)?\s*([^<]+?)\s*(?:</a>)?\s*</h4>', card, re.S)
+                m_loc = re.search(r'job-search-card__location[^>]*>\s*(.*?)\s*</span>', card, re.S)
+
+                if not (m_url and m_title and m_comp):
+                    continue
+
+                job_url = html_lib.unescape(m_url.group(1)).strip()
+                title = html_lib.unescape(re.sub(r"\s+", " ", m_title.group(1))).strip()
+                company = html_lib.unescape(re.sub(r"\s+", " ", m_comp.group(1))).strip()
+                location = html_lib.unescape(re.sub(r"\s+", " ", m_loc.group(1))).strip() if m_loc else loc
+
+                if is_remote_query and "remote" not in location.lower():
+                    location = f"{location} (Remote)"
+
+                if not is_role_relevant(title):
+                    continue
+                loc_tier = classify_location(location)
+                if not loc_tier:
+                    continue
+
+                discovered.append({
+                    "company": company,
+                    "industry": "LinkedIn Live",
+                    "priority": _compute_priority("LinkedIn Live", loc_tier),
+                    "location_tier": loc_tier,
+                    "title": title,
+                    "location": location,
+                    "url": job_url,
+                    "source": "LinkedIn",
+                    "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                })
+                count += 1
+        except Exception as e:
+            logger.debug(f"LinkedIn guest query '{query}' ({loc}) skipped: {e}")
+
+    return discovered
+
+
+# ====================================================================
+# Source 2: Greenhouse, Lever & Ashby Public ATS Boards
+# ====================================================================
 
 def fetch_greenhouse_jobs(max_age_days: int = 21) -> List[Dict[str, Any]]:
-    """Fetch active jobs from public Greenhouse ATS boards."""
     discovered: List[Dict[str, Any]] = []
     cutoff = datetime.now(timezone.utc) - timedelta(days=max_age_days)
 
     for slug, company, industry in GREENHOUSE_BOARDS:
         url = f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs"
         try:
-            resp = requests.get(url, timeout=8)
+            resp = requests.get(url, timeout=6)
             if resp.status_code != 200:
                 continue
-            jobs = resp.json().get("jobs", [])
-            for job in jobs:
+            for job in resp.json().get("jobs", []):
                 title = job.get("title", "")
                 location = (job.get("location") or {}).get("name", "")
                 abs_url = job.get("absolute_url", "")
@@ -261,20 +428,18 @@ def fetch_greenhouse_jobs(max_age_days: int = 21) -> List[Dict[str, Any]]:
                     "source": "Greenhouse",
                     "updated_at": updated_at,
                 })
-        except Exception as e:
-            logger.debug(f"Greenhouse board '{slug}' skipped: {e}")
+        except Exception:
+            continue
 
     return discovered
 
 
 def fetch_lever_jobs() -> List[Dict[str, Any]]:
-    """Fetch active jobs from public Lever ATS boards."""
     discovered: List[Dict[str, Any]] = []
-
     for slug, company, industry in LEVER_BOARDS:
         url = f"https://api.lever.co/v0/postings/{slug}?mode=json"
         try:
-            resp = requests.get(url, timeout=8)
+            resp = requests.get(url, timeout=6)
             if resp.status_code != 200:
                 continue
             jobs = resp.json()
@@ -302,50 +467,29 @@ def fetch_lever_jobs() -> List[Dict[str, Any]]:
                     "source": "Lever",
                     "updated_at": "",
                 })
-        except Exception as e:
-            logger.debug(f"Lever board '{slug}' skipped: {e}")
-
+        except Exception:
+            continue
     return discovered
 
 
-def fetch_remotive_jobs(limit: int = 20) -> List[Dict[str, Any]]:
-    """Fetch live global remote Data / AI / Healthcare openings from Remotive's free public API."""
+def fetch_ashby_jobs() -> List[Dict[str, Any]]:
+    """Fetch active jobs from public Ashby ATS boards."""
     discovered: List[Dict[str, Any]] = []
-    queries = ["healthcare data", "data analyst", "python automation", "power bi"]
-
-    seen_urls = set()
-    for q in queries:
+    for slug, company, industry in ASHBY_BOARDS:
+        url = f"https://api.ashbyhq.com/posting-api/job-board/{slug}"
         try:
-            resp = requests.get(
-                "https://remotive.com/api/remote-jobs",
-                params={"search": q, "limit": limit},
-                timeout=10,
-            )
+            resp = requests.get(url, timeout=6)
             if resp.status_code != 200:
                 continue
-            jobs = resp.json().get("jobs", [])
-            for job in jobs:
+            for job in resp.json().get("jobs", []):
                 title = job.get("title", "")
-                company = job.get("company_name", "Remote Company")
-                location = job.get("candidate_required_location", "Worldwide")
-                abs_url = job.get("url", "")
-                desc = job.get("description", "")
-
-                if not abs_url or abs_url in seen_urls:
+                location = job.get("location", "") or ("Remote" if job.get("isRemote") else "")
+                abs_url = job.get("jobUrl", "")
+                if not abs_url or not is_role_relevant(title):
                     continue
-                if not is_role_relevant(title):
-                    continue
-                loc_tier = classify_location(location, desc)
+                loc_tier = classify_location(location)
                 if not loc_tier:
                     continue
-
-                seen_urls.add(abs_url)
-                is_hc = any(
-                    k in (title + " " + company + " " + desc[:500]).lower()
-                    for k in ["health", "clinical", "medical", "patient", "diagnostic", "pharma", "bio"]
-                )
-                industry = "Healthcare" if is_hc else "Tech / Remote"
-
                 discovered.append({
                     "company": company,
                     "industry": industry,
@@ -354,39 +498,87 @@ def fetch_remotive_jobs(limit: int = 20) -> List[Dict[str, Any]]:
                     "title": title,
                     "location": location,
                     "url": abs_url,
-                    "source": "Remotive",
-                    "updated_at": job.get("publication_date", ""),
+                    "source": "Ashby",
+                    "updated_at": job.get("publishedAt", ""),
                 })
-        except Exception as e:
-            logger.debug(f"Remotive query '{q}' skipped: {e}")
-
+        except Exception:
+            continue
     return discovered
 
 
-def discover_live_jobs(max_results: int = 20, write_to_jobs_txt: bool = False) -> List[Dict[str, Any]]:
-    """Run all free live job finders, deduplicate, and rank: Priority #1 Healthcare -> India Tech -> Global Remote."""
-    logger.info("Scanning live public ATS & Remote job boards (India + Global Remote | Priority #1 Healthcare)...")
+def fetch_remotive_jobs(limit: int = 15) -> List[Dict[str, Any]]:
+    discovered: List[Dict[str, Any]] = []
+    queries = ["data analyst", "python automation", "implementation", "power bi"]
+    seen_urls = set()
+    for q in queries:
+        try:
+            resp = requests.get("https://remotive.com/api/remote-jobs", params={"search": q, "limit": limit}, timeout=8)
+            if resp.status_code != 200:
+                continue
+            for job in resp.json().get("jobs", []):
+                title = job.get("title", "")
+                company = job.get("company_name", "Remote Company")
+                location = job.get("candidate_required_location", "Worldwide")
+                abs_url = job.get("url", "")
+                desc = job.get("description", "")
+
+                if not abs_url or abs_url in seen_urls or not is_role_relevant(title):
+                    continue
+                loc_tier = classify_location(location, desc)
+                if not loc_tier:
+                    continue
+
+                seen_urls.add(abs_url)
+                discovered.append({
+                    "company": company,
+                    "industry": "Tech / Remote",
+                    "priority": _compute_priority("Tech / Remote", loc_tier),
+                    "location_tier": loc_tier,
+                    "title": title,
+                    "location": location,
+                    "url": abs_url,
+                    "source": "Remotive",
+                    "updated_at": job.get("publication_date", ""),
+                })
+        except Exception:
+            continue
+    return discovered
+
+
+def discover_live_jobs(max_results: int = 30, write_to_jobs_txt: bool = False) -> List[Dict[str, Any]]:
+    """Run Open-Web LinkedIn/Indeed + 45+ ATS boards, deduplicate, and rank Chennai -> Remote."""
+    logger.info("Scanning Open-Web (LinkedIn/Indeed) + 45+ ATS Boards (Chennai & Remote | 0-3 yrs)...")
 
     all_jobs: List[Dict[str, Any]] = []
+    # 1. Open-Web Live Search (LinkedIn Guest + JobSpy LinkedIn/Indeed)
+    all_jobs.extend(fetch_linkedin_public_guest_jobs(limit_per_query=8))
+    all_jobs.extend(fetch_jobspy_open_web(results_per_query=6))
+    # 2. 45+ Curated ATS Boards
     all_jobs.extend(fetch_greenhouse_jobs())
     all_jobs.extend(fetch_lever_jobs())
+    all_jobs.extend(fetch_ashby_jobs())
     all_jobs.extend(fetch_remotive_jobs())
 
+    # Deduplicate by normalized URL and company+title
     unique: Dict[str, Dict[str, Any]] = {}
+    seen_ct = set()
     for j in all_jobs:
-        if j["url"] not in unique:
+        ct_key = f"{j['company'].lower()}::{j['title'].lower()}"
+        if j["url"] not in unique and ct_key not in seen_ct:
             unique[j["url"]] = j
+            seen_ct.add(ct_key)
 
     ranked = sorted(
         unique.values(),
-        key=lambda x: (x.get("priority", 2), 0 if x.get("location_tier") == "chennai" else 1, x.get("company", "")),
+        key=lambda x: (x.get("priority", 2), 0 if x.get("source") == "LinkedIn" else 1, x.get("company", "")),
     )[:max_results]
 
     chennai_count = sum(1 for j in ranked if j.get("location_tier") == "chennai")
     remote_count = sum(1 for j in ranked if j.get("location_tier") == "remote")
+    li_count = sum(1 for j in ranked if j.get("source") in ("LinkedIn", "Indeed"))
     logger.info(
-        f"Discovered {len(ranked)} live compatible openings "
-        f"({chennai_count} Chennai, {remote_count} Remote — All-Industry Best-Fit)."
+        f"Discovered {len(ranked)} fresh openings "
+        f"({chennai_count} Chennai, {remote_count} Remote | {li_count} from Live LinkedIn/Indeed)."
     )
 
     out_json = Path("output/live_discovered_jobs.json")
@@ -395,25 +587,24 @@ def discover_live_jobs(max_results: int = 20, write_to_jobs_txt: bool = False) -
 
     if write_to_jobs_txt and ranked:
         lines = [
-            f"# Auto-Discovered Live Job Openings v2 ({datetime.now().strftime('%Y-%m-%d %H:%M')})",
-            "# Priority #1: Healthcare | Tier 2: India Tech/FinTech/SaaS | Tier 3: Global Remote",
+            f"# Auto-Discovered Live Open-Web & ATS Jobs v3 ({datetime.now().strftime('%Y-%m-%d %H:%M')})",
+            "# Chennai & Remote | 0-3 yrs | AI Automation, Data/BI & Implementation",
             "",
         ]
         for j in ranked:
-            lines.append(f"# [P{j['priority']} | {j['industry']}] {j['company']} - {j['title']} ({j['location']})")
+            lines.append(f"# [{j['source']} | {j['location']}] {j['company']} - {j['title']}")
             lines.append(j["url"])
         Path("jobs.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        logger.info(f"Updated jobs.txt with {len(ranked)} verified live job URLs.")
 
     return ranked
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Live Active Job Finder v2 (India + Global Remote)")
-    parser.add_argument("--limit", type=int, default=15, help="Maximum jobs to return")
+    parser = argparse.ArgumentParser(description="Live Open-Web & ATS Job Finder v3")
+    parser.add_argument("--limit", type=int, default=20, help="Maximum jobs to return")
     parser.add_argument("--update-queue", action="store_true", help="Write discovered live URLs to jobs.txt")
     args = parser.parse_args()
 
     jobs = discover_live_jobs(max_results=args.limit, write_to_jobs_txt=args.update_queue)
     for idx, j in enumerate(jobs, start=1):
-        print(f"{idx:2d}. [P{j['priority']} | {j['industry']}] {j['company']} — {j['title']} ({j['location']})\n    {j['url']}")
+        print(f"{idx:2d}. [{j['source']}] {j['company']} — {j['title']} ({j['location']})\n    {j['url']}")
