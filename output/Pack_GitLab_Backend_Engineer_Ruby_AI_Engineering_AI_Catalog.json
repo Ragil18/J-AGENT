@@ -1,0 +1,68 @@
+{
+  "company": "GitLab",
+  "role": "Backend Engineer (Ruby), AI Engineering: AI Catalog",
+  "job_url": "https://job-boards.greenhouse.io/gitlab/jobs/8940898002",
+  "match_score": 90,
+  "pdf_filename": "Resume_GitLab_Backend_Engineer_Ruby_AI_Engineering_AI_Catalog.pdf",
+  "hr_emails": [
+    "talent@gitlab.com",
+    "recruiting@gitlab.com",
+    "careers@gitlab.com"
+  ],
+  "linkedin_recruiters_url": "https://www.linkedin.com/search/results/people/?keywords=GitLab+recruiter+OR+talent+acquisition+OR+HR",
+  "linkedin_hiring_mgr_url": "https://www.linkedin.com/search/results/people/?keywords=GitLab+Backend+Engineer+Ruby+manager+OR+director",
+  "google_xray_url": "https://www.google.com/search?q=site%3Alinkedin.com%2Fin+%22GitLab%22+(%22Recruiter%22+OR+%22Talent+Acquisition%22+OR+%22HR%22)",
+  "linkedin_dm": "Hi! I just applied for Backend Engineer (Ruby), AI Engineering: AI Catalog at GitLab. I build production Python/SQL/Power BI & AI automation pipelines (DAC Developers & Neuberg Diagnostics \u2014 cut turnaround 20%, lifted efficiency 25% with YOLO v8/OpenCV, saved 10+ hrs/wk). Happy to share my tailored resume! https://ragil-portfolio-site.vercel.app/",
+  "cover_letter": "Dear GitLab Hiring Team,\n\nI am writing to apply for the Backend Engineer (Ruby), AI Engineering: AI Catalog position at GitLab. I bring hands-on experience building production AI automation pipelines at DAC Developers and nearly two years of high-compliance data analytics and BI engineering at Neuberg Diagnostics.\n\nMy work includes engineering an automated WhatsApp intake pipeline eliminating manual entry, optimizing complex SQL queries across multi-million row datasets, automating executive Power BI dashboards (saving 10+ hours/week), and deploying Python computer vision telemetry (YOLO v8, OpenCV) that lifted operational efficiency by 25%.\n\nI have attached my 1-page resume tailored for GitLab and would welcome the opportunity to connect.\n\nBest regards,\nRagil Immanuvel PD | +91 9345741472 | ragilimmanuvel@gmail.com\nhttps://ragil-portfolio-site.vercel.app/",
+  "study_guide": {
+    "domain_cheat_sheet": [
+      "Core Focus for GitLab: Real-time telemetry, clean SQL/Python ETL pipelines, anomaly detection, and measurable business ROI.",
+      "AI & Automation Edge: Highlight your production YOLO v8/OpenCV telemetry (+25% efficiency), LangGraph structured agents, and WhatsApp intake automation.",
+      "Data Modeling Mastery: Be ready to discuss Star Schema design, SQL window functions, time-series aggregation, and Power BI DAX performance tuning (+50% refresh speed)."
+    ],
+    "coding_challenges": [
+      {
+        "title": "Time-Series Anomaly Detection & Rolling Baseline in SQL",
+        "language": "SQL",
+        "prompt": "Given `sensor_readings(device_id, ts, value_kwh)` (or transactional events), detect rows where `value_kwh` exceeds 2x the device's previous 24-hour rolling average.",
+        "solution_code": "WITH rolling AS (\n  SELECT\n    device_id,\n    ts,\n    value_kwh,\n    AVG(value_kwh) OVER (\n      PARTITION BY device_id\n      ORDER BY ts\n      ROWS BETWEEN 24 PRECEDING AND 1 PRECEDING\n    ) AS baseline_24h\n  FROM sensor_readings\n)\nSELECT\n  device_id, ts, value_kwh,\n  ROUND(baseline_24h, 2) AS baseline_24h,\n  ROUND(value_kwh / NULLIF(baseline_24h, 0), 2) AS spike_ratio\nFROM rolling\nWHERE baseline_24h IS NOT NULL\n  AND value_kwh > 2.0 * baseline_24h\nORDER BY ts DESC;",
+        "key_concept": "Time-Series Window Functions (AVG OVER PRECEDING) + Anomaly Thresholding"
+      },
+      {
+        "title": "FastAPI + Pydantic Idempotent Ingestion & Z-Score Detector",
+        "language": "Python",
+        "prompt": "Write a Python function to clean noisy streaming data (missing timestamps, duplicate IDs) and flag statistical outliers using Z-score > 3.",
+        "solution_code": "import pandas as pd\nimport numpy as np\n\ndef detect_outliers(df: pd.DataFrame, col: str = 'value') -> pd.DataFrame:\n    df = df.dropna(subset=['timestamp', col]).drop_duplicates(subset=['event_id']).copy()\n    df['timestamp'] = pd.to_datetime(df['timestamp'])\n    df = df.sort_values('timestamp')\n    mean = df[col].mean()\n    std = df[col].std(ddof=0) or 1.0\n    df['z_score'] = (df[col] - mean) / std\n    df['is_outlier'] = df['z_score'].abs() > 3.0\n    return df",
+        "key_concept": "Pandas Resampling, Z-Score Outlier Detection & Data Validation"
+      },
+      {
+        "title": "Zero-Hallucination LLM Structured Extraction Pattern",
+        "language": "Python",
+        "prompt": "How do you enforce strict JSON schema output and prevent LLM hallucinations in a production Python AI pipeline?",
+        "solution_code": "from pydantic import BaseModel, Field\nfrom langchain_google_genai import ChatGoogleGenerativeAI\n\nclass TelemetryInsight(BaseModel):\n    anomaly_detected: bool\n    root_cause: str = Field(description='Strictly derived from input metrics')\n    recommended_action: str\n\nllm = ChatGoogleGenerativeAI(model='gemini-2.5-flash', temperature=0.0)\nchain = llm.with_structured_output(TelemetryInsight, method='json_schema')\n# Always follow with deterministic programmatic validation against source DB!",
+        "key_concept": "Pydantic Structured Output + Programmatic Fact-Check Guard"
+      }
+    ],
+    "star_answers": [
+      {
+        "question": "Walk me through your most impactful AI or automation project.",
+        "answer": "S: At Neuberg Diagnostics, operational bottlenecks across lab floors weren't visible in real time.\nT: Build an automated computer vision & analytics telemetry system.\nA: Engineered a Python + Ultralytics YOLO v8 + OpenCV pipeline feeding real-time metrics into Tableau dashboards.\nR: Lifted lab operational efficiency by 25% with zero manual monitoring overhead."
+      },
+      {
+        "question": "Tell me about a manual business workflow you fully automated.",
+        "answer": "S: At DAC Developers, incoming customer booking details arrived in unstructured WhatsApp group chats and required error-prone manual entry.\nT: Eliminate manual transcription and create live executive visibility.\nA: Built an end-to-end WhatsApp automation parser that structures incoming messages straight into a centralized database, paired with executive Power BI dashboards for inventory and sales velocity.\nR: Eliminated transcription errors and accelerated booking intake cycle times."
+      },
+      {
+        "question": "How do you optimize slow dashboards or heavy SQL datasets?",
+        "answer": "S: Multi-million row diagnostic tables caused sluggish Power BI refreshes and delayed weekly MIS delivery.\nT: Speed up reporting and cut manual compilation time.\nA: Refactored SQL queries (indexing, pre-aggregated views), streamlined the Power BI star-schema semantic model, and automated scheduled report subscriptions.\nR: Improved dashboard refresh speed by 50%, reduced report delivery TAT by 35%, and saved 10+ hours every week."
+      }
+    ],
+    "system_design_question": "Design an end-to-end real-time data analytics & AI automation pipeline for GitLab.",
+    "system_design_blueprint": "1. Ingestion Layer: FastAPI / webhook / IoT message collector with Pydantic schema validation and idempotency keys.\n2. Storage & Transformation: Raw staging table -> SQL/Python ETL (deduplication, missing-value imputation, rolling aggregates) -> indexed analytical Star Schema (PostgreSQL / Azure SQL).\n3. AI / Anomaly Engine: Scheduled or streaming Python model (statistical Z-score / ML / LangGraph agent) that flags anomalies with explainable evidence.\n4. Consumption & Observability: Interactive Power BI / web telemetry dashboard + automated alerting + pipeline health checks.",
+    "questions_to_ask": [
+      "What does the current data & AI stack look like at GitLab, and what is the biggest bottleneck right now?",
+      "How do you measure success for analytics and AI features in production (latency, accuracy, business KPIs)?",
+      "What is the highest-impact project someone joining in this role would tackle in their first 60 days?"
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+# Outreach & Prep Pack: Meesho — Senior Product Manager - Data & Analytics Platform
+
+- **Job URL:** https://jobs.lever.co/meesho/97ce9e5a-a8bb-446d-a8db-9078603b106f
+- **ATS Match Score:** 89/100
+- **Tailored 1-Page PDF:** `Resume_Meesho_Senior_Product_Manager_-_Data__Analytics_Platform.pdf`
+
+---
+
+## 1. Ready-to-Send LinkedIn Recruiter DM
+
+```text
+Hi! I just applied for Senior Product Manager - Data & Analytics Platform at Meesho. I build production Python/SQL/Power BI & AI automation pipelines (DAC Developers & Neuberg Diagnostics — cut turnaround 20%, saved 10+ hrs/wk via automated reporting). Happy to share my tailored resume! https://ragil-portfolio-site.vercel.app/
+```
+
+## 2. Tailored Cover Letter
+
+```text
+Dear Meesho Hiring Team,
+
+I am writing to apply for the Senior Product Manager - Data & Analytics Platform position at Meesho. I bring hands-on experience building production AI automation pipelines at DAC Developers and nearly two years of high-compliance data analytics and BI engineering at Neuberg Diagnostics.
+
+My work includes engineering an automated WhatsApp intake pipeline eliminating manual entry, optimizing complex SQL queries across multi-million row datasets, automating executive Power BI dashboards (saving 10+ hours/week), and deploying Python computer vision telemetry (YOLO v8, OpenCV) that lifted operational efficiency by 25%.
+
+I have attached my 1-page resume tailored for Meesho and would welcome the opportunity to connect.
+
+Best regards,
+Ragil Immanuvel PD | +91 9345741472 | ragilimmanuvel@gmail.com
+https://ragil-portfolio-site.vercel.app/
+```
+
+## 3. Targeted Interview Prep Talking Points
+
+- Highlight your end-to-end WhatsApp booking automation & digitalized inspection workflows at DAC Developers.
+- Prepare to explain Power BI DAX semantic modeling and how you boosted dashboard refresh performance by 50%.
+- Review SQL joins, window functions, and ETL failure recovery strategies from your production/DR server work.
+- Showcase your Python + FastAPI + LangGraph automation architecture and measurable ROI metrics.

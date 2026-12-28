@@ -1,0 +1,36 @@
+# Outreach & Prep Pack: Databricks — Evergreen - AI Engineer, AI FDE
+
+- **Job URL:** https://databricks.com/company/careers/open-positions/job?gh_jid=8878949002
+- **ATS Match Score:** 93/100
+- **Tailored 1-Page PDF:** `Resume_Databricks_Evergreen_-_AI_Engineer_AI_FDE.pdf`
+
+---
+
+## 1. Ready-to-Send LinkedIn Recruiter DM
+
+```text
+Hi! I just applied for Evergreen - AI Engineer, AI FDE at Databricks. I build production Python/SQL/Power BI & AI automation pipelines (DAC Developers & Neuberg Diagnostics — cut turnaround 20%, saved 10+ hrs/wk via automated reporting). Happy to share my tailored resume! https://ragil-portfolio-site.vercel.app/
+```
+
+## 2. Tailored Cover Letter
+
+```text
+Dear Databricks Hiring Team,
+
+I am writing to apply for the Evergreen - AI Engineer, AI FDE position at Databricks. I bring hands-on experience building production AI automation pipelines at DAC Developers and nearly two years of high-compliance data analytics and BI engineering at Neuberg Diagnostics.
+
+My work includes engineering an automated WhatsApp intake pipeline eliminating manual entry, optimizing complex SQL queries across multi-million row datasets, automating executive Power BI dashboards (saving 10+ hours/week), and deploying Python computer vision telemetry (YOLO v8, OpenCV) that lifted operational efficiency by 25%.
+
+I have attached my 1-page resume tailored for Databricks and would welcome the opportunity to connect.
+
+Best regards,
+Ragil Immanuvel PD | +91 9345741472 | ragilimmanuvel@gmail.com
+https://ragil-portfolio-site.vercel.app/
+```
+
+## 3. Targeted Interview Prep Talking Points
+
+- Highlight your end-to-end WhatsApp booking automation & digitalized inspection workflows at DAC Developers.
+- Prepare to explain Power BI DAX semantic modeling and how you boosted dashboard refresh performance by 50%.
+- Review SQL joins, window functions, and ETL failure recovery strategies from your production/DR server work.
+- Showcase your Python + FastAPI + LangGraph automation architecture and measurable ROI metrics.

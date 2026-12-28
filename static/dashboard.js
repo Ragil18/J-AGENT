@@ -265,7 +265,7 @@ async function openDrawer(company, role, pdfFilename, packFilename) {
 
   document.getElementById("drawer-dm").textContent = packFilename ? "Loading..." : "No LinkedIn DM pack generated for this older entry yet.";
   document.getElementById("drawer-cl").textContent = packFilename ? "Loading..." : "No Cover Letter generated for this older entry yet.";
-  document.getElementById("drawer-prep").innerHTML = "";
+  document.getElementById("drawer-study-hub").innerHTML = `<div class="empty-state">Loading Next-Level Study Guide...</div>`;
   document.getElementById("drawer-hr-emails").innerHTML = "";
   document.getElementById("drawer-hr-links").innerHTML = "";
 
@@ -315,12 +315,68 @@ async function openDrawer(company, role, pdfFilename, packFilename) {
           }
         });
 
-        const ul = document.getElementById("drawer-prep");
-        (data.prep_points || []).forEach((pt) => {
-          const li = document.createElement("li");
-          li.textContent = pt;
-          ul.appendChild(li);
-        });
+        const studyHub = document.getElementById("drawer-study-hub");
+        const sg = data.study_guide;
+        if (sg) {
+          const cheatHtml = (sg.domain_cheat_sheet || []).map((c) => `<li>${esc(c)}</li>`).join("");
+          const chalHtml = (sg.coding_challenges || [])
+            .map(
+              (ch, i) => `<div class="challenge-item">
+                <div class="challenge-head">
+                  <strong style="font-size:13.5px;">${i + 1}. ${esc(ch.title)}</strong>
+                  <span class="lang-tag">${esc(ch.language)} &bull; ${esc(ch.key_concept)}</span>
+                </div>
+                <div style="font-size:12.5px;color:var(--text-2);line-height:1.5;">${esc(ch.prompt)}</div>
+                <details class="reveal-box">
+                  <summary>Reveal Solution Code</summary>
+                  <pre class="code-block">${esc(ch.solution_code)}</pre>
+                </details>
+              </div>`
+            )
+            .join("");
+          const starHtml = (sg.star_answers || [])
+            .map(
+              (st) => `<div class="challenge-item">
+                <strong style="font-size:13px;">Q: ${esc(st.question)}</strong>
+                <details class="reveal-box">
+                  <summary>Reveal STAR Answer (Mapped to Your Projects)</summary>
+                  <div class="star-answer">${esc(st.answer)}</div>
+                </details>
+              </div>`
+            )
+            .join("");
+          const qAskHtml = (sg.questions_to_ask || []).map((q) => `<li>${esc(q)}</li>`).join("");
+
+          studyHub.innerHTML = `
+            <div class="study-card">
+              <h4>1. Domain &amp; Metric Cheat-Sheet</h4>
+              <ul class="prep-list">${cheatHtml}</ul>
+            </div>
+            <div class="study-card">
+              <h4>2. Hands-On Coding Challenges (Practice &rarr; Reveal)</h4>
+              ${chalHtml}
+            </div>
+            <div class="study-card">
+              <h4>3. Behavioral &amp; Project Deep-Dives (STAR Format)</h4>
+              ${starHtml}
+            </div>
+            <div class="study-card">
+              <h4>4. System Design / Architecture Deep-Dive</h4>
+              <div style="font-size:13px;font-weight:700;margin-bottom:6px;">${esc(sg.system_design_question)}</div>
+              <details class="reveal-box">
+                <summary>Reveal Architecture Blueprint</summary>
+                <div class="star-answer">${esc(sg.system_design_blueprint)}</div>
+              </details>
+            </div>
+            <div class="study-card">
+              <h4>5. High-Signal Questions to Ask the Interviewer</h4>
+              <ul class="prep-list">${qAskHtml}</ul>
+            </div>
+          `;
+        } else {
+          const pts = (data.prep_points || []).map((pt) => `<li>${esc(pt)}</li>`).join("");
+          studyHub.innerHTML = `<ul class="prep-list">${pts || "<li>No study guide generated yet.</li>"}</ul>`;
+        }
       }
     } catch (err) {
       document.getElementById("drawer-dm").textContent = "Could not load outreach pack.";

@@ -674,13 +674,22 @@ def api_list_jobs():
 
 @app.get("/api/pack/{filename}")
 def api_get_pack(filename: str):
-    """Parse and return a generated Outreach & Prep Pack Markdown file for the modal UI."""
+    """Return structured Outreach & Next-Level Study Pack for the interactive drawer UI."""
+    import json
     safe_name = os.path.basename(filename)
     if not safe_name.startswith("Pack_") or not safe_name.endswith(".md"):
         raise HTTPException(status_code=400, detail="Invalid outreach pack filename.")
     target = (OUTPUT_DIR / safe_name).resolve()
     if not str(target).startswith(str(OUTPUT_DIR)) or not target.exists():
         raise HTTPException(status_code=404, detail="Outreach pack not found.")
+
+    # Prefer rich companion JSON when present
+    json_target = target.with_suffix(".json")
+    if json_target.exists():
+        try:
+            return json.loads(json_target.read_text(encoding="utf-8"))
+        except Exception:
+            pass
 
     text = target.read_text(encoding="utf-8")
     code_blocks = re.findall(r"```text\s*(.*?)\s*```", text, flags=re.DOTALL)

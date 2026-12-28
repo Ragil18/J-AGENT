@@ -494,6 +494,61 @@ tr:hover td { background: rgba(148, 163, 184, 0.05); }
 .prep-list { padding-left: 20px; font-size: 13.5px; line-height: 1.65; color: var(--text-2); }
 .prep-list li { margin-bottom: 8px; }
 
+/* Next-Level Study Hub */
+.study-hub { display: flex; flex-direction: column; gap: 16px; }
+.study-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.study-card h4 { font-size: 13.5px; color: var(--primary); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.4px; }
+.challenge-item {
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.challenge-item:last-child { margin-bottom: 0; }
+.challenge-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.lang-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--blue-soft);
+  color: var(--primary);
+}
+.reveal-box { margin-top: 8px; }
+.reveal-box summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--emerald);
+  user-select: none;
+}
+.code-block {
+  margin-top: 8px;
+  background: #020617;
+  color: #e2e8f0;
+  border: 1px solid #1e293b;
+  border-radius: 7px;
+  padding: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+}
+.star-answer {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-2);
+  white-space: pre-wrap;
+}
+
 /* Toasts */
 .toast-container {
   position: fixed;
