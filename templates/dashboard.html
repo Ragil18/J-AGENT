@@ -28,6 +28,10 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="5" height="15" rx="1"/></svg>
             <span>Kanban Pipeline</span>
           </button>
+          <button type="button" class="nav-item" data-view="outreach">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+            <span>LinkedIn Hiring Team</span>
+          </button>
           <button type="button" class="nav-item" data-view="profile">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <span>My Profile</span>
@@ -40,7 +44,7 @@
           <div class="cand-avatar">RI</div>
           <div class="cand-meta">
             <div class="cand-name">Ragil Immanuvel</div>
-            <div class="cand-role">0–3 yrs &bull; Healthcare #1</div>
+            <div class="cand-role">0–3 yrs &bull; AI &amp; Data Analytics</div>
           </div>
         </div>
 
@@ -63,7 +67,7 @@
             <h1 id="view-heading">Jobs Feed</h1>
             <span class="pill-live">0–3 Yrs Filter Active</span>
           </div>
-          <p class="subtitle">Priority #1 Healthcare &amp; HealthTech &bull; Chennai &amp; Remote Only &bull; 1-Page ATS Resumes</p>
+          <p class="subtitle">Best-Fit AI Automation, Data &amp; BI Analytics (All Industries) &bull; Chennai &amp; Remote &bull; 1-Page ATS Resumes</p>
         </div>
         <div class="header-actions">
           <button type="button" id="discover-btn" class="btn btn-emerald">
@@ -164,7 +168,28 @@
         </div>
       </section>
 
-      <!-- VIEW 3: Verified Candidate Profile -->
+      <!-- VIEW 3: LinkedIn Hiring Team Outreach Hub -->
+      <section id="view-outreach" class="view-section hidden">
+        <div class="panel" style="margin-bottom:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <h3 style="font-size:16px;">Target Any Company on LinkedIn</h3>
+              <p style="font-size:12.5px;color:var(--muted);margin-top:2px;">Type any company (e.g., Zoho, Freshworks, Chargebee, Swiggy, Elements Energies) to generate instant Recruiter, Hiring Manager &amp; Referral links + DMs.</p>
+            </div>
+          </div>
+          <form id="custom-outreach-form" style="display:flex;flex-wrap:wrap;gap:10px;">
+            <input id="custom-company" class="search-input" type="text" required placeholder="Company name (e.g., Freshworks)" style="flex:1;min-width:200px;">
+            <input id="custom-role" class="search-input" type="text" placeholder="Target role (e.g., Data Analyst / AI Automation)" style="flex:1;min-width:220px;">
+            <button type="submit" id="custom-outreach-btn" class="btn btn-primary">Find Hiring Team &rarr;</button>
+          </form>
+        </div>
+
+        <div id="outreach-grid" class="outreach-grid">
+          <div class="empty-state">Loading LinkedIn Hiring Team directory...</div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: Verified Candidate Profile -->
       <section id="view-profile" class="panel view-section hidden">
         <div id="profile-content" class="profile-grid">
           <div class="empty-state">Loading master_profile.json...</div>

@@ -207,11 +207,10 @@ def classify_location(location: str, description: str = "") -> str:
 
 
 def _compute_priority(industry: str, loc_tier: str) -> int:
-    if industry == "Healthcare":
-        return 1
+    # Rank by Best-Fit & Location (Chennai -> Remote) across all industries (no single-industry lock)
     if loc_tier == "chennai":
-        return 2
-    return 3
+        return 1
+    return 2
 
 
 def fetch_greenhouse_jobs(max_age_days: int = 21) -> List[Dict[str, Any]]:
@@ -375,15 +374,14 @@ def discover_live_jobs(max_results: int = 20, write_to_jobs_txt: bool = False) -
 
     ranked = sorted(
         unique.values(),
-        key=lambda x: (x.get("priority", 3), 0 if x.get("location_tier") == "chennai" else 1, x.get("company", "")),
+        key=lambda x: (x.get("priority", 2), 0 if x.get("location_tier") == "chennai" else 1, x.get("company", "")),
     )[:max_results]
 
-    hc_count = sum(1 for j in ranked if j["priority"] == 1)
     chennai_count = sum(1 for j in ranked if j.get("location_tier") == "chennai")
     remote_count = sum(1 for j in ranked if j.get("location_tier") == "remote")
     logger.info(
         f"Discovered {len(ranked)} live compatible openings "
-        f"({hc_count} Healthcare Priority #1, {chennai_count} Chennai, {remote_count} Remote)."
+        f"({chennai_count} Chennai, {remote_count} Remote — All-Industry Best-Fit)."
     )
 
     out_json = Path("output/live_discovered_jobs.json")

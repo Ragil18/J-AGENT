@@ -391,14 +391,101 @@ function switchDrawerTab(tabName) {
 
 function switchView(view) {
   activeView = view;
-  const titles = { list: "Jobs Feed", kanban: "Kanban Pipeline", profile: "My Verified Profile" };
+  const titles = {
+    list: "Jobs Feed",
+    kanban: "Kanban Pipeline",
+    outreach: "LinkedIn Hiring Team Hub",
+    profile: "My Verified Profile"
+  };
   document.getElementById("view-heading").textContent = titles[view] || "Jobs Feed";
 
   document.querySelectorAll(".nav-item").forEach((n) => n.classList.toggle("active", n.dataset.view === view));
   document.getElementById("view-list").classList.toggle("hidden", view !== "list");
   document.getElementById("view-kanban").classList.toggle("hidden", view !== "kanban");
+  document.getElementById("view-outreach").classList.toggle("hidden", view !== "outreach");
   document.getElementById("view-profile").classList.toggle("hidden", view !== "profile");
-  document.getElementById("controls-bar").classList.toggle("hidden", view === "profile");
+  document.getElementById("controls-bar").classList.toggle("hidden", view === "profile" || view === "outreach");
+}
+
+let outreachCards = [];
+
+function getOutreachState() {
+  try {
+    return JSON.parse(localStorage.getItem("jagent_outreach_status") || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function setOutreachState(company, val) {
+  const map = getOutreachState();
+  map[company] = val;
+  localStorage.setItem("jagent_outreach_status", JSON.stringify(map));
+}
+
+function renderOutreachGrid() {
+  const grid = document.getElementById("outreach-grid");
+  if (!outreachCards.length) {
+    grid.innerHTML = `<div class="empty-state">No companies loaded yet. Enter any company above to generate LinkedIn Hiring Team links!</div>`;
+    return;
+  }
+  const saved = getOutreachState();
+  const states = ["Not Messaged", "Connection Sent", "DM Sent", "Replied / Call"];
+
+  grid.innerHTML = outreachCards
+    .map((c, idx) => {
+      const curSt = saved[c.company] || "Not Messaged";
+      const opts = states.map((s) => `<option value="${esc(s)}" ${curSt === s ? "selected" : ""}>${esc(s)}</option>`).join("");
+      const hrPills = (c.hr_emails || [])
+        .slice(0, 2)
+        .map((em) => `<button type="button" class="btn btn-ghost btn-sm copy-text-btn" data-copy="${esc(em)}">Email: ${esc(em)}</button>`)
+        .join("");
+
+      return `<div class="outreach-card">
+        <div class="outreach-card-head">
+          <div class="job-cell">
+            <div class="co-avatar" style="background:${avatarColor(c.company)}">${esc(initials(c.company))}</div>
+            <div>
+              <div class="company-name">${esc(c.company)}</div>
+              <div class="role-name">${esc(c.role)}</div>
+            </div>
+          </div>
+          <select class="outreach-status-select" data-company="${esc(c.company)}">${opts}</select>
+        </div>
+
+        <div class="outreach-links">
+          <a href="${esc(c.linkedin_recruiters_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Recruiters / HR &rarr;</a>
+          <a href="${esc(c.linkedin_hiring_mgr_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-emerald btn-sm">Hiring Managers &rarr;</a>
+          <a href="${esc(c.linkedin_peers_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Team Referrals &rarr;</a>
+          <a href="${esc(c.google_xray_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Google X-Ray &rarr;</a>
+        </div>
+
+        <div class="outreach-msg-box">
+          <div style="font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:4px;">300-Char Connection Note</div>
+          ${esc(c.connection_note)}
+        </div>
+
+        <div class="outreach-copy-row">
+          <button type="button" class="btn btn-primary btn-sm copy-text-btn" data-copy="${esc(c.connection_note)}">Copy Note</button>
+          <button type="button" class="btn btn-emerald btn-sm copy-text-btn" data-copy="${esc(c.linkedin_dm)}">Copy Recruiter DM</button>
+          <button type="button" class="btn btn-ghost btn-sm copy-text-btn" data-copy="${esc(c.referral_dm)}">Copy Referral DM</button>
+          ${hrPills}
+        </div>
+      </div>`;
+    })
+    .join("");
+}
+
+async function loadOutreachHub() {
+  try {
+    const res = await fetch("/api/outreach-hub");
+    if (!res.ok) return;
+    const data = await res.json();
+    outreachCards = data.cards || [];
+    renderOutreachGrid();
+  } catch (err) {
+    console.error("Failed to load outreach hub:", err);
+  }
 }
 
 function applyTheme(theme) {
@@ -411,6 +498,49 @@ document.addEventListener("DOMContentLoaded", () => {
   applyTheme(localStorage.getItem("jagent_theme") || "dark");
   loadJobs();
   loadProfile();
+  loadOutreachHub();
+
+  document.getElementById("custom-outreach-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const company = document.getElementById("custom-company").value.trim();
+    const role = document.getElementById("custom-role").value.trim() || "Data Analyst / AI Automation Engineer";
+    if (!company) return;
+    const btn = document.getElementById("custom-outreach-btn");
+    btn.disabled = true;
+    btn.textContent = "Generating...";
+    try {
+      const res = await fetch("/api/outreach-custom", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ company, role })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        outreachCards = [data.card, ...outreachCards.filter((c) => c.company.toLowerCase() !== company.toLowerCase())];
+        renderOutreachGrid();
+        document.getElementById("custom-company").value = "";
+        showToast(`LinkedIn Hiring Team targets ready for ${company}!`, "success");
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Find Hiring Team →";
+    }
+  });
+
+  document.getElementById("outreach-grid").addEventListener("click", async (e) => {
+    const btn = e.target.closest(".copy-text-btn");
+    if (btn) {
+      await navigator.clipboard.writeText(btn.dataset.copy || "");
+      showToast("Copied to clipboard!", "success");
+    }
+  });
+
+  document.getElementById("outreach-grid").addEventListener("change", (e) => {
+    if (e.target.classList.contains("outreach-status-select")) {
+      setOutreachState(e.target.dataset.company, e.target.value);
+      showToast(`LinkedIn outreach marked "${e.target.value}" for ${e.target.dataset.company}`, "success");
+    }
+  });
 
   document.getElementById("theme-toggle").addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";

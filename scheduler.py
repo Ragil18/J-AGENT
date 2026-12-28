@@ -558,6 +558,11 @@ class StatusUpdateRequest(BaseModel):
     status: str
 
 
+class CustomOutreachRequest(BaseModel):
+    company: str
+    role: str = "Data Analyst / AI Automation Engineer"
+
+
 # ====================================================================
 # Health & Protected Endpoints
 # ====================================================================
@@ -733,6 +738,106 @@ def api_update_status(payload: StatusUpdateRequest):
         new_status=payload.status,
     )
     return {"updated": updated, "company": payload.company, "status": payload.status}
+
+
+def _build_linkedin_outreach_card(company: str, role: str, job_url: str = "", score: str = "", pack_data: Optional[dict] = None) -> dict:
+    """Build a complete LinkedIn Hiring Team outreach card (Recruiters, Hiring Managers, Referrals, X-Ray, DMs)."""
+    from urllib.parse import quote_plus
+    from outreach_pack import discover_hr_and_linkedin_targets
+
+    clean_co = re.sub(r"\([^)]*\)", "", company).strip() or company
+    co_q = quote_plus(clean_co)
+    role_short = " ".join(re.findall(r"[A-Za-z]+", role)[:3]) or "Analytics"
+    role_q = quote_plus(role_short)
+
+    if pack_data:
+        hr_emails = pack_data.get("hr_emails", [])
+        li_rec = pack_data.get("linkedin_recruiters_url", "")
+        li_hm = pack_data.get("linkedin_hiring_mgr_url", "")
+        xray = pack_data.get("google_xray_url", "")
+        dm = pack_data.get("linkedin_dm", "")
+    else:
+        hr = discover_hr_and_linkedin_targets(company, role, job_url or f"https://{re.sub(r'[^a-z0-9]', '', clean_co.lower())}.com")
+        hr_emails = hr["hr_emails"]
+        li_rec = hr["linkedin_recruiters_url"]
+        li_hm = hr["linkedin_hiring_mgr_url"]
+        xray = hr["google_xray_url"]
+        dm = (
+            f"Hi! I'm Ragil (2+ yrs in Python, SQL, Power BI & AI Automation at DAC Developers & Neuberg Diagnostics). "
+            f"I'm very interested in {role} roles at {clean_co} — cut turnaround 20% & lifted efficiency 25% with AI/analytics. "
+            f"Would love to connect! https://ragil-portfolio-site.vercel.app/"
+        )
+
+    li_peers = f"https://www.linkedin.com/search/results/people/?keywords={co_q}+{role_q}+OR+Data+Analyst+OR+AI+Engineer"
+    connection_note = (
+        f"Hi! I'm Ragil — AI Automation & Data Analyst (Python, SQL, Power BI, LangGraph). "
+        f"Applying for {role} at {clean_co} and would love to connect with the team!"
+    )[:295]
+    referral_dm = (
+        f"Hi! I noticed you work on the data/tech team at {clean_co}. I have 2+ yrs building SQL/Power BI analytics "
+        f"and Python/AI automation pipelines (cut turnaround 20%, lifted efficiency 25%). "
+        f"I'm applying for {role} — would you be open to sharing a quick tip or referral? Portfolio: https://ragil-portfolio-site.vercel.app/"
+    )
+
+    return {
+        "company": company,
+        "role": role,
+        "job_url": job_url,
+        "match_score": score,
+        "hr_emails": hr_emails,
+        "linkedin_recruiters_url": li_rec or f"https://www.linkedin.com/search/results/people/?keywords={co_q}+recruiter+OR+talent+acquisition+OR+HR",
+        "linkedin_hiring_mgr_url": li_hm or f"https://www.linkedin.com/search/results/people/?keywords={co_q}+{role_q}+manager+OR+director",
+        "linkedin_peers_url": li_peers,
+        "google_xray_url": xray or f"https://www.google.com/search?q=site%3Alinkedin.com%2Fin+%22{co_q}%22+(%22Recruiter%22+OR+%22Talent+Acquisition%22+OR+%22HR%22)",
+        "connection_note": connection_note,
+        "linkedin_dm": dm,
+        "referral_dm": referral_dm,
+    }
+
+
+@app.get("/api/outreach-hub")
+def api_outreach_hub():
+    """Return LinkedIn Hiring Team outreach cards for all tracked 0-3 yr companies."""
+    import json
+    sheets_mgr = get_sheets_manager()
+    tracked = sheets_mgr.get_tracked_companies()
+    cards = []
+    seen_companies = set()
+
+    for t in reversed(tracked):
+        company = t.get("company", "").strip()
+        role = t.get("role", "").strip()
+        job_url = t.get("job_url", "").strip()
+        if not company or not _is_within_experience_band(role, job_url):
+            continue
+        if company.lower() in seen_companies:
+            continue
+        seen_companies.add(company.lower())
+
+        safe_co = re.sub(r"[^\w\s-]", "", company).strip().replace(" ", "_")
+        safe_role = re.sub(r"[^\w\s-]", "", role).strip().replace(" ", "_")
+        json_path = OUTPUT_DIR / f"Pack_{safe_co}_{safe_role}.json"
+        pack_data = None
+        if json_path.exists():
+            try:
+                pack_data = json.loads(json_path.read_text(encoding="utf-8"))
+            except Exception:
+                pack_data = None
+
+        cards.append(_build_linkedin_outreach_card(company, role, job_url, t.get("match_score", ""), pack_data))
+
+    return {"cards": cards}
+
+
+@app.post("/api/outreach-custom")
+def api_outreach_custom(payload: CustomOutreachRequest):
+    """Instantly generate a LinkedIn Hiring Team outreach card for ANY company the user enters."""
+    company = payload.company.strip()
+    role = payload.role.strip() or "Data Analyst / AI Automation Engineer"
+    if not company:
+        raise HTTPException(status_code=400, detail="Company name is required.")
+    card = _build_linkedin_outreach_card(company, role)
+    return {"card": card}
 
 
 @app.post("/discover-jobs")
