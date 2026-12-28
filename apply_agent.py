@@ -403,11 +403,10 @@ def check_hard_constraints(role_title: str, jd_text: str, max_allowed_years: int
     title_l = (role_title or "").lower()
     jd_l = (jd_text or "").lower()
 
-    # 1. Experience-Band & Domain Title Filter (Candidate has ~2.3 yrs experience)
+    # 1. Experience-Band Title Filter (Candidate has ~2.3 yrs experience — allow broad roles within 0-3 yrs)
     blocked_titles = [
         "senior", "sr.", "sr ", "principal", "director", "vice president", "vp ",
-        "head of", "chief ", "manager", "supervisor", "staff ", "lead",
-        "architect", "fullstack", "full-stack", "typescript", "zendesk",
+        "head of", "chief ", "manager", "supervisor", "staff ", "lead", "architect",
     ]
     for bt in blocked_titles:
         if bt in title_l:
