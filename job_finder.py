@@ -80,8 +80,6 @@ TARGET_ROLE_KEYWORDS = [
     "tableau",
     "sql",
     "etl",
-    "mis",
-    "reporting",
     "automation",
     "rpa",
     "ai",
@@ -126,6 +124,12 @@ EXCLUDED_SENIOR_TITLES = [
     "ios ",
     "android ",
     "evergreen",
+    "mis ",
+    "mis analyst",
+    "mis executive",
+    "data entry",
+    "back office",
+    "bpo",
 ]
 
 CHENNAI_LOCATIONS = [

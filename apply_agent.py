@@ -407,6 +407,7 @@ def check_hard_constraints(role_title: str, jd_text: str, max_allowed_years: int
     blocked_titles = [
         "senior", "sr.", "sr ", "principal", "director", "vice president", "vp ",
         "head of", "chief ", "manager", "supervisor", "staff ", "lead", "architect",
+        "mis ", "mis analyst", "mis executive", "data entry", "back office", "bpo",
     ]
     for bt in blocked_titles:
         if bt in title_l:

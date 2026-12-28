@@ -630,6 +630,7 @@ def _is_within_experience_band(role: str, job_url: str) -> bool:
     out_of_band = [
         "senior", "sr.", "sr ", "staff", "principal", "director", "vp ",
         "head of", "manager", "supervisor", "lead", "architect", "evergreen",
+        "mis ", "mis analyst", "mis executive", "data entry", "back office", "bpo",
     ]
     return not any(bad in role_l for bad in out_of_band)
 
