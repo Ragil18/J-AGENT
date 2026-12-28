@@ -91,22 +91,32 @@ LEVER_BOARDS = [
 ]
 
 ASHBY_BOARDS = [
-    ("atlan", "Atlan", "Data / Remote"),
-    ("linear", "Linear", "Remote SaaS"),
-    ("supabase", "Supabase", "Remote Data"),
-    ("posthog", "PostHog", "Remote Analytics"),
-    ("langchain", "LangChain", "Remote AI"),
-    ("perplexity", "Perplexity", "AI"),
+    ("atlan", "Atlan", "Startup / Data"),
+    ("linear", "Linear", "Startup / SaaS"),
+    ("supabase", "Supabase", "Startup / Data"),
+    ("posthog", "PostHog", "Startup / Analytics"),
+    ("langchain", "LangChain", "Startup / AI"),
+    ("perplexity", "Perplexity", "Startup / AI"),
+    ("replit", "Replit", "Startup / AI"),
+    ("elevenlabs", "ElevenLabs", "Startup / AI"),
+    ("airbyte", "Airbyte", "Startup / Data"),
+    ("n8n", "n8n", "Startup / Automation"),
+    ("everstage", "Everstage", "Startup / Chennai"),
+    ("spendflo", "Spendflo", "Startup / Chennai"),
+    ("facilio", "Facilio", "Startup / Chennai"),
+    ("composio", "Composio", "Startup / AI"),
 ]
 
-# Live Open-Web Search Queries (Chennai & India Remote)
+# Live Open-Web Search Queries (Chennai, Startups & India Remote)
 OPEN_WEB_QUERIES = [
     ("Data Analyst", "Chennai, Tamil Nadu, India"),
     ("AI Automation Engineer", "Chennai, Tamil Nadu, India"),
     ("Implementation Engineer", "Chennai, Tamil Nadu, India"),
-    ("Power BI Developer", "Chennai, Tamil Nadu, India"),
+    ("AI Engineer startup", "Chennai, Tamil Nadu, India"),
+    ("Data Analyst startup", "Chennai, Tamil Nadu, India"),
     ("Data Analyst", "Remote, India"),
     ("Technical Implementation Engineer", "Remote, India"),
+    ("Automation Engineer startup", "Remote, India"),
 ]
 
 TARGET_ROLE_KEYWORDS = [
@@ -545,15 +555,92 @@ def fetch_remotive_jobs(limit: int = 15) -> List[Dict[str, Any]]:
     return discovered
 
 
+def fetch_himalayas_startup_jobs(limit: int = 30) -> List[Dict[str, Any]]:
+    """Fetch fresh remote startup openings from Himalayas free public startup API."""
+    discovered: List[Dict[str, Any]] = []
+    try:
+        resp = requests.get("https://himalayas.app/jobs/api", params={"limit": limit}, timeout=10)
+        if resp.status_code != 200:
+            return []
+        for job in resp.json().get("jobs", []):
+            title = job.get("title", "")
+            company = job.get("companyName", "Startup")
+            restrictions = job.get("locationRestrictions") or []
+            location = ", ".join(restrictions) if restrictions else "Worldwide Remote"
+            abs_url = job.get("applicationLink") or job.get("guid") or ""
+            desc = job.get("description", "")
+
+            if not abs_url or not is_role_relevant(title):
+                continue
+            loc_tier = classify_location(location, desc)
+            if not loc_tier:
+                continue
+
+            discovered.append({
+                "company": company,
+                "industry": "Startup / Remote",
+                "priority": _compute_priority("Startup / Remote", loc_tier),
+                "location_tier": loc_tier,
+                "title": title,
+                "location": location,
+                "url": abs_url,
+                "source": "Himalayas Startup",
+                "updated_at": str(job.get("pubDate") or ""),
+            })
+    except Exception as e:
+        logger.debug(f"Himalayas startup API skipped: {e}")
+    return discovered
+
+
+def fetch_jobicy_startup_jobs() -> List[Dict[str, Any]]:
+    """Fetch fresh remote tech/data startup roles from Jobicy free public API."""
+    discovered: List[Dict[str, Any]] = []
+    for tag in ("data-science", "python", "dev"):
+        try:
+            resp = requests.get("https://jobicy.com/api/v2/remote-jobs", params={"count": 20, "tag": tag}, timeout=10)
+            if resp.status_code != 200:
+                continue
+            for job in resp.json().get("jobs", []):
+                title = html_lib.unescape(job.get("jobTitle", ""))
+                company = html_lib.unescape(job.get("companyName", "Startup"))
+                location = job.get("jobGeo", "Anywhere")
+                abs_url = job.get("url", "")
+                desc = job.get("jobExcerpt", "")
+
+                if not abs_url or not is_role_relevant(title):
+                    continue
+                loc_tier = classify_location(location, desc)
+                if not loc_tier:
+                    continue
+
+                discovered.append({
+                    "company": company,
+                    "industry": "Startup / Remote",
+                    "priority": _compute_priority("Startup / Remote", loc_tier),
+                    "location_tier": loc_tier,
+                    "title": title,
+                    "location": f"Remote ({location})",
+                    "url": abs_url,
+                    "source": "Jobicy Startup",
+                    "updated_at": job.get("pubDate", ""),
+                })
+        except Exception:
+            continue
+    return discovered
+
+
 def discover_live_jobs(max_results: int = 30, write_to_jobs_txt: bool = False) -> List[Dict[str, Any]]:
-    """Run Open-Web LinkedIn/Indeed + 45+ ATS boards, deduplicate, and rank Chennai -> Remote."""
-    logger.info("Scanning Open-Web (LinkedIn/Indeed) + 45+ ATS Boards (Chennai & Remote | 0-3 yrs)...")
+    """Run Open-Web LinkedIn/Indeed + Startup APIs (Himalayas/Jobicy) + 55+ ATS boards."""
+    logger.info("Scanning Open-Web (LinkedIn/Indeed) + Startup APIs (Himalayas/Jobicy) + 55+ ATS Boards...")
 
     all_jobs: List[Dict[str, Any]] = []
     # 1. Open-Web Live Search (LinkedIn Guest + JobSpy LinkedIn/Indeed)
     all_jobs.extend(fetch_linkedin_public_guest_jobs(limit_per_query=8))
     all_jobs.extend(fetch_jobspy_open_web(results_per_query=6))
-    # 2. 45+ Curated ATS Boards
+    # 2. Startup Remote APIs (Himalayas + Jobicy)
+    all_jobs.extend(fetch_himalayas_startup_jobs(limit=30))
+    all_jobs.extend(fetch_jobicy_startup_jobs())
+    # 3. 55+ Curated Startup & Tech ATS Boards
     all_jobs.extend(fetch_greenhouse_jobs())
     all_jobs.extend(fetch_lever_jobs())
     all_jobs.extend(fetch_ashby_jobs())
