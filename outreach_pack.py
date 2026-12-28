@@ -120,10 +120,138 @@ def _build_offline_pack(
     phone = basics.get("phone", "")
 
     blob = (company_name + " " + role_title + " " + jd_text[:1200]).lower()
+    is_impl = any(k in blob for k in ["implementation", "solutions engineer", "solutions analyst", "onboarding", "integration", "freshworks", "chargebee", "zoho", "kissflow", "rocketlane"])
     is_hc = any(k in blob for k in ["health", "clinical", "patient", "ehr", "hl7", "fhir", "diagnostic", "hospital", "medical", "optum", "athena", "oscar", "philips", "citiustech", "included"])
     is_ai_iot = any(k in blob for k in ["ai/ml", "ai ", "machine learning", "iot", "energy", "vision", "llm", "agent", "elements"])
 
-    if is_hc:
+    if is_impl:
+        dm = (
+            f"Hi! I'm applying for {role_title} at {company_name}. I have 2+ yrs of hands-on rollout, API integration, "
+            f"SQL data migration & workflow automation experience (Neu5R app validation + DAC Developers WhatsApp/Power BI rollouts). "
+            f"Would love to connect! {portfolio}"
+        )
+        cl = (
+            f"Dear {company_name} Hiring Team,\n\n"
+            f"I am excited to apply for the {role_title} position at {company_name}. Over the past 2+ years at DAC Developers "
+            f"and Neuberg Diagnostics, I have specialized in bridging technical systems with real-world operational rollouts—"
+            f"covering backend validation, REST API/webhook automations, SQL data migrations, and executive BI dashboards.\n\n"
+            f"Highlights include conducting backend clinical data validation and SOP documentation during Neu5R application rollouts, "
+            f"engineering an end-to-end WhatsApp booking automation pipeline eliminating manual entry, and optimizing multi-million row "
+            f"SQL datasets and Power BI models (+50% refresh speed, 35% faster reporting delivery).\n\n"
+            f"I have attached my 1-page resume tailored for {company_name} and would welcome the chance to discuss how I can support smooth customer implementations.\n\n"
+            f"Best regards,\n{candidate_name} | {phone} | {email}\n{portfolio}"
+        )
+        cheat_sheet = [
+            f"Core Implementation Skills for {company_name}: REST APIs (Postman, webhooks, OAuth/API keys), SQL data migration & reconciliation, troubleshooting customer payloads, and writing crisp SOPs.",
+            "Your Unfair Advantage: Combine your Neu5R rollout & backend testing experience with your WhatsApp/Python workflow automation and executive Power BI dashboards.",
+            "Client-Facing Readiness: Always structure answers around Business Goal -> Technical Diagnosis -> Clean Rollout -> Verification & SOP Handover.",
+        ]
+        challenges = [
+            CodingChallenge(
+                title="Customer Data Migration Reconciliation in SQL",
+                language="SQL",
+                prompt="After migrating customer records from a legacy table (`legacy_customers`) to a new SaaS table (`prod_customers`), write a SQL query to find missing records, mismatched emails, and duplicate external IDs.",
+                key_concept="FULL OUTER JOIN + Data Migration Audit & Reconciliation",
+                solution_code=(
+                    "SELECT\n"
+                    "  COALESCE(l.external_id, p.external_id) AS external_id,\n"
+                    "  CASE\n"
+                    "    WHEN p.external_id IS NULL THEN 'MISSING_IN_PROD'\n"
+                    "    WHEN l.external_id IS NULL THEN 'EXTRA_IN_PROD'\n"
+                    "    WHEN LOWER(TRIM(l.email)) <> LOWER(TRIM(p.email)) THEN 'EMAIL_MISMATCH'\n"
+                    "    ELSE 'MATCH'\n"
+                    "  END AS audit_status,\n"
+                    "  l.email AS legacy_email,\n"
+                    "  p.email AS prod_email\n"
+                    "FROM legacy_customers l\n"
+                    "FULL OUTER JOIN prod_customers p\n"
+                    "  ON l.external_id = p.external_id\n"
+                    "WHERE p.external_id IS NULL\n"
+                    "   OR l.external_id IS NULL\n"
+                    "   OR LOWER(TRIM(l.email)) <> LOWER(TRIM(p.email));"
+                ),
+            ),
+            CodingChallenge(
+                title="Resilient REST API Sync with Exponential Backoff & Rate Limits",
+                language="Python",
+                prompt="Write a Python helper to push customer onboarding records to a SaaS REST API, handling HTTP 429 rate limits and transient 5xx failures cleanly.",
+                key_concept="HTTP Retry Logic, 429 Handling & Idempotency",
+                solution_code=(
+                    "import time\nimport requests\n\n"
+                    "def sync_record_with_retry(url: str, payload: dict, token: str, retries: int = 3) -> dict:\n"
+                    "    headers = {'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'}\n"
+                    "    for attempt in range(retries):\n"
+                    "        resp = requests.post(url, json=payload, headers=headers, timeout=10)\n"
+                    "        if resp.status_code in (200, 201):\n"
+                    "            return resp.json()\n"
+                    "        if resp.status_code in (429, 500, 502, 503, 504) and attempt < retries - 1:\n"
+                    "            wait = int(resp.headers.get('Retry-After', 2 ** attempt))\n"
+                    "            time.sleep(wait)\n"
+                    "            continue\n"
+                    "        resp.raise_for_status()\n"
+                    "    raise RuntimeError('Max retries exceeded')"
+                ),
+            ),
+            CodingChallenge(
+                title="Webhook Payload Validation & Mapping (Pydantic)",
+                language="Python",
+                prompt="Validate an incoming SaaS webhook payload safely so missing optional fields never crash the customer integration.",
+                key_concept="Schema Validation & Safe Payload Normalization",
+                solution_code=(
+                    "from typing import Optional\nfrom pydantic import BaseModel, EmailStr\n\n"
+                    "class OnboardingWebhook(BaseModel):\n"
+                    "    customer_id: str\n"
+                    "    email: EmailStr\n"
+                    "    plan_tier: str = 'standard'\n"
+                    "    region: Optional[str] = 'IN'\n\n"
+                    "def handle_webhook(raw: dict) -> dict:\n"
+                    "    event = OnboardingWebhook(**raw)\n"
+                    "    return event.model_dump()"
+                ),
+            ),
+        ]
+        star_answers = [
+            StarAnswer(
+                question="Tell me about a complex system rollout or feature validation you handled.",
+                answer=(
+                    "S: During Neu5R healthcare application rollouts at Neuberg Diagnostics, backend data mismatches could impact live diagnostic reporting.\n"
+                    "T: Validate clinical data integrity across backend tables and coordinate fixes before go-live.\n"
+                    "A: Ran systematic SQL validation checks, tested new rollout features alongside engineering, and authored standardized SOPs for ongoing verification.\n"
+                    "R: Delivered smooth rollouts with strict data accuracy and repeatable QA documentation."
+                ),
+            ),
+            StarAnswer(
+                question="Describe how you automated a messy manual customer workflow.",
+                answer=(
+                    "S: At DAC Developers, customer bookings arrived informally via WhatsApp groups and paper site-inspection forms.\n"
+                    "T: Digitalize intake and eliminate manual data-entry errors.\n"
+                    "A: Built an automated WhatsApp parser pushing structured booking data directly into our database, replaced paper inspections with mobile forms, and connected executive Power BI dashboards.\n"
+                    "R: Eliminated transcription errors and significantly accelerated booking cycle times."
+                ),
+            ),
+            StarAnswer(
+                question="How do you handle a non-technical stakeholder who wants an urgent custom report or integration?",
+                answer=(
+                    "S: Business unit heads needed weekly MIS and center-level P&L updates without waiting on manual spreadsheet compilation.\n"
+                    "T: Deliver self-serve visibility while keeping the data model maintainable.\n"
+                    "A: Gathered exact KPI definitions first, built a unified Power BI semantic model with automated subscription alerts, and documented the metrics clearly.\n"
+                    "R: Saved 10+ hours/week of manual compilation and cut report turnaround by 35%."
+                ),
+            ),
+        ]
+        sys_q = f"Design a repeatable 30-day technical onboarding & data migration workflow for a new enterprise customer at {company_name}."
+        sys_a = (
+            "1. Discovery & Mapping (Week 1): Audit source schemas, APIs, auth methods, and edge cases; sign off on field-mapping spec.\n"
+            "2. Sandbox Migration & API Integration (Week 2): Run idempotent Python/SQL migration scripts in staging + test webhooks via Postman.\n"
+            "3. UAT & Reconciliation (Week 3): Execute SQL row-count & field-level reconciliation audits; fix anomalies with client stakeholders.\n"
+            "4. Go-Live & Hypercare (Week 4): Cut over with rollback plan, monitor error/latency dashboards, and hand over clean SOP documentation."
+        )
+        q_to_ask = [
+            f"What are the most common API or data-migration friction points customers hit during onboarding at {company_name}?",
+            "How closely do Implementation Engineers collaborate with Product and Core Engineering when a customer needs a custom integration?",
+            "What tools and playbooks does the team use to keep onboarding timelines predictable?",
+        ]
+    elif is_hc:
         dm = (
             f"Hi! I just applied for the {role_title} role at {company_name}. "
             f"I have ~2 yrs of healthcare analytics & automation experience at Neuberg Diagnostics "

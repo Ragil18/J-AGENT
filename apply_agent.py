@@ -300,6 +300,18 @@ def tailor_resume_node(state: AgentState) -> Dict[str, Any]:
             secondary = sql_skills[:3] + bi_skills[:2]
             score = 93
 
+        # INDUSTRY 4B: TECHNICAL IMPLEMENTATION / SOLUTIONS / SAAS INTEGRATION
+        elif any(k in lower_role for k in ["implementation", "solutions engineer", "solutions analyst", "onboarding", "integration engineer", "forward deployed"]):
+            tailored_summary = (
+                f"Technical Implementation & Automation Engineer with 2+ years of hands-on experience executing enterprise system rollouts, "
+                f"API integrations, and SQL data migrations across DAC Developers and Neuberg Diagnostics. Proven track record validating "
+                f"application backends (Neu5R), authoring standardized SOPs, automating client intake workflows via Python/WhatsApp APIs, "
+                f"and building executive Power BI telemetry. Targeting {company_name} to accelerate customer onboarding and seamless technical implementations."
+            )
+            primary = auto_skills[:4] + sql_skills[:3]
+            secondary = hc_skills[:3] + bi_skills[:3]
+            score = 92
+
         # INDUSTRY 5: E-COMMERCE / RETAIL / LOGISTICS / SUPPLY CHAIN
         elif any(k in lower_role for k in ["ecommerce", "e-commerce", "retail", "logistics", "supply chain", "warehouse", "operations"]):
             tailored_summary = (
