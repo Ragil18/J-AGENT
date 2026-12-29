@@ -90,12 +90,13 @@
         </div>
       </header>
 
-      <!-- Quick-Tailor Any Job URL Bar -->
+      <!-- Quick-Tailor Any Job URL or JD Bar -->
       <section class="quick-tailor-bar">
         <form id="quick-tailor-form" class="quick-tailor-form">
-          <input id="qt-url" class="search-input" type="url" required placeholder="Paste ANY job URL (Freshworks, Zoho, Elements, Greenhouse...) to generate 1-Page PDF + Study Pack instantly...">
+          <input id="qt-url" class="search-input" type="text" required placeholder="Paste ANY job URL (https://... or company.com/jobs/...) OR paste JD text to generate 1-Page PDF + Study Pack...">
           <button type="submit" id="qt-btn" class="btn btn-primary">Tailor Now &rarr;</button>
         </form>
+        <div id="qt-status" class="hidden" style="margin-top:8px;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:500;background:var(--surface-2);border:1px solid var(--border);color:var(--text);"></div>
       </section>
 
       {% if notice_text %}

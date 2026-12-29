@@ -564,7 +564,8 @@ class CustomOutreachRequest(BaseModel):
 
 
 class TailorUrlRequest(BaseModel):
-    job_url: str
+    job_url: str = ""
+    raw_jd_text: Optional[str] = ""
     company_name: Optional[str] = ""
     role_title: Optional[str] = ""
 
@@ -671,9 +672,11 @@ def api_list_jobs():
     for t in reversed(tracked):
         job_url = t.get("job_url", "").strip()
         role = t.get("role", "").strip()
-        if not _is_within_experience_band(role, job_url):
+        status_val = t.get("status", "").strip()
+        is_custom = "custom tailored" in status_val.lower()
+        if not is_custom and not _is_within_experience_band(role, job_url):
             continue
-        url_key = job_url.lower()
+        url_key = (job_url or f"{t.get('company', '')}::{role}").lower()
         if url_key in seen_urls:
             continue
         seen_urls.add(url_key)
@@ -973,34 +976,52 @@ def api_get_analytics():
 
 @app.post("/api/tailor-url")
 async def api_tailor_url(payload: TailorUrlRequest):
-    """On-demand Quick-Tailor: scrape any pasted job URL, generate 1-page PDF + Next-Level Study Pack, and log."""
+    """On-demand Quick-Tailor: scrape any pasted job URL OR tailor directly from pasted JD text."""
     from urllib.parse import urlparse
     from outreach_pack import generate_outreach_pack
 
-    url = payload.job_url.strip()
-    if not url.startswith("http://") and not url.startswith("https://"):
-        raise HTTPException(status_code=400, detail="Please enter a valid http:// or https:// job URL.")
+    url = (payload.job_url or "").strip()
+    raw_jd = (payload.raw_jd_text or "").strip()
 
-    scraped = await scrape_jd_node({"job_url": url})
-    jd_text = scraped.get("jd_text", "")
+    # Auto-add https:// if user sent a bare domain like company.com/jobs/123
+    if url and " " not in url and "." in url and not url.startswith(("http://", "https://")):
+        url = "https://" + url
+
+    # If user pasted raw JD text into job_url field directly, treat it as raw_jd
+    if url and not url.startswith(("http://", "https://")) and not raw_jd:
+        raw_jd = url
+        url = ""
+
+    if not url and not raw_jd:
+        raise HTTPException(status_code=400, detail="Please paste a job URL or a Job Description.")
+
+    if raw_jd:
+        jd_text = raw_jd[:12000]
+    else:
+        scraped = await scrape_jd_node({"job_url": url})
+        jd_text = scraped.get("jd_text", "") or f"Job posting at {url}"
 
     # Infer company & role if user left them blank
     company = (payload.company_name or "").strip()
     if not company:
-        host = urlparse(url).netloc.replace("www.", "").replace("careers.", "").replace("jobs.", "")
-        company = host.split(".")[0].replace("-", " ").title() or "Target Company"
+        if url:
+            host = urlparse(url).netloc.replace("www.", "").replace("careers.", "").replace("jobs.", "")
+            company = host.split(".")[0].replace("-", " ").title() or "Target Company"
+        else:
+            cm = re.search(r"(?:at|join|company[:\s]+)\s*([A-Z][a-zA-Z0-9& ]{2,28})", jd_text)
+            company = cm.group(1).strip() if cm else "Custom Target"
 
     role = (payload.role_title or "").strip()
     if not role:
         lines = [ln.strip() for ln in jd_text.splitlines() if 4 <= len(ln.strip()) <= 75]
         role = "Data & AI Automation Analyst"
-        for ln in lines[:12]:
-            if any(k in ln.lower() for k in ["engineer", "analyst", "developer", "scientist", "implementation", "solutions", "automation", "data", "ai", "ml"]):
+        for ln in lines[:15]:
+            if any(k in ln.lower() for k in ["engineer", "analyst", "developer", "scientist", "implementation", "solutions", "automation", "data", "ai", "ml", "specialist"]):
                 role = ln
                 break
 
     tailored = tailor_resume_node({
-        "job_url": url,
+        "job_url": url or f"custom://{company.lower().replace(' ', '-')}",
         "company_name": company,
         "role_title": role,
         "jd_text": jd_text,
@@ -1023,11 +1044,11 @@ async def api_tailor_url(payload: TailorUrlRequest):
     app_id = sheets_mgr.log_new_application(
         company=tailored.get("company_name", company),
         role=tailored.get("role_title", role),
-        job_url=url,
+        job_url=url or f"https://www.google.com/search?q={company.replace(' ', '+')}+{role.replace(' ', '+')}",
         match_score=tailored.get("match_score", 88),
         missing_skills=tailored.get("missing_critical_skills", []),
         pdf_path=pdf_path,
-        status="Resume & Pack Ready",
+        status="Custom Tailored - Ready",
     )
 
     return {

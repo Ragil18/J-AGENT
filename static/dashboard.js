@@ -681,25 +681,43 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Quick-Tailor Any Job URL
+  // Quick-Tailor Any Job URL or Pasted JD Text
   document.getElementById("quick-tailor-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const urlInput = document.getElementById("qt-url");
     const btn = document.getElementById("qt-btn");
-    const url = urlInput.value.trim();
-    if (!url) return;
+    const statusBox = document.getElementById("qt-status");
+    let rawInput = urlInput.value.trim();
+    if (!rawInput) return;
+
+    // Auto-add https:// if user pasted a domain without protocol (e.g. freshworks.com/jobs/...)
+    const looksLikeBareUrl = !rawInput.includes(" ") && rawInput.includes(".") && !/^https?:\/\//i.test(rawInput);
+    if (looksLikeBareUrl) {
+      rawInput = "https://" + rawInput;
+    }
+    const isUrl = /^https?:\/\//i.test(rawInput);
+
     btn.disabled = true;
-    btn.textContent = "Scraping & Tailoring...";
-    showToast("Scraping live JD & generating 1-Page PDF + Study Pack (~15s)...", "info");
+    btn.textContent = "Tailoring...";
+    statusBox.classList.remove("hidden");
+    statusBox.style.borderColor = "var(--accent)";
+    statusBox.style.color = "var(--text)";
+    statusBox.textContent = isUrl
+      ? "⏳ Scraping live job page & building your tailored 1-Page ATS PDF + Study Pack (~10–15s — please wait, do not refresh)..."
+      : "⏳ Analyzing pasted Job Description & building your tailored 1-Page ATS PDF + Study Pack (~5s)...";
+    showToast("Generating tailored 1-Page PDF + Study Pack...", "info");
+
     try {
       const res = await fetch("/api/tailor-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ job_url: url })
+        body: JSON.stringify(isUrl ? { job_url: rawInput } : { job_url: "", raw_jd_text: rawInput })
       });
       if (res.ok) {
         const data = await res.json();
         urlInput.value = "";
+        statusBox.style.borderColor = "#10b981";
+        statusBox.innerHTML = `✅ Ready! <strong>${esc(data.company)} — ${esc(data.role)}</strong> (${esc(data.match_score)}% ATS Match) &bull; Opening 1-Page PDF &amp; Study Hub...`;
         await loadJobs();
         loadOutreachHub();
         loadAnalytics();
@@ -707,8 +725,15 @@ document.addEventListener("DOMContentLoaded", () => {
         openDrawer(data.company, data.role, data.pdf_filename, data.pack_filename);
       } else {
         const err = await res.json().catch(() => ({}));
-        showToast(err.detail || "Could not tailor that URL.", "error");
+        const msg = err.detail || `Server returned HTTP ${res.status}`;
+        statusBox.style.borderColor = "#ef4444";
+        statusBox.textContent = `❌ Could not tailor: ${msg}`;
+        showToast(msg, "error");
       }
+    } catch (netErr) {
+      statusBox.style.borderColor = "#ef4444";
+      statusBox.textContent = `❌ Network error while tailoring: ${netErr.message}. Check that the local server is running.`;
+      showToast("Network error while tailoring.", "error");
     } finally {
       btn.disabled = false;
       btn.textContent = "Tailor Now →";
