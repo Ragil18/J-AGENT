@@ -107,6 +107,18 @@ ASHBY_BOARDS = [
     ("composio", "Composio", "Startup / AI"),
 ]
 
+# Direct Company Career Portals via SmartRecruiters Public API (Chennai & India Hiring)
+SMARTRECRUITERS_BOARDS = [
+    ("BoschGroup", "Bosch", "Enterprise / Chennai"),
+    ("Visa", "Visa", "FinTech / India"),
+    ("PublicisGroupe", "Publicis Sapient", "Tech / India"),
+    ("Sutherland", "Sutherland", "Tech / Chennai"),
+    ("NielsenIQ", "NielsenIQ", "Analytics / Chennai"),
+    ("Experian", "Experian", "Analytics / India"),
+    ("Sanofi", "Sanofi", "Healthcare / India"),
+    ("Eurofins", "Eurofins", "Diagnostics / India"),
+]
+
 # Live Open-Web Search Queries (Chennai, Startups & India Remote)
 OPEN_WEB_QUERIES = [
     ("Data Analyst", "Chennai, Tamil Nadu, India"),
@@ -218,21 +230,32 @@ US_ONLY_BLOCKERS = [
     "remote - us",
     "remote (us)",
     "remote, us",
+    "remote us",
     "us - remote",
     "usa remote",
     "united states",
-    "canada only",
+    "united kingdom",
+    "canada",
+    "amer",
+    "emea",
     "uk only",
     "eu only",
 ]
 
 
 def is_role_relevant(title: str) -> bool:
-    """Return True if title matches target roles and isn't executive/lead/MIS."""
+    """Return True if title matches target roles (word-boundary safe for ai/ml/bi) and isn't executive/lead/MIS."""
     t = (title or "").lower()
     if any(bad in t for bad in EXCLUDED_SENIOR_TITLES):
         return False
-    return any(kw in t for kw in TARGET_ROLE_KEYWORDS)
+    for kw in TARGET_ROLE_KEYWORDS:
+        kw_clean = kw.strip()
+        if len(kw_clean) <= 3:
+            if re.search(rf"\b{re.escape(kw_clean)}\b", t):
+                return True
+        elif kw_clean in t:
+            return True
+    return False
 
 
 def classify_location(location: str, description: str = "") -> str:
@@ -629,43 +652,126 @@ def fetch_jobicy_startup_jobs() -> List[Dict[str, Any]]:
     return discovered
 
 
+def fetch_smartrecruiters_jobs() -> List[Dict[str, Any]]:
+    """Fetch direct company career-site openings from SmartRecruiters public API (Chennai & Remote)."""
+    discovered: List[Dict[str, Any]] = []
+    for slug, company, industry in SMARTRECRUITERS_BOARDS:
+        url = f"https://api.smartrecruiters.com/v1/companies/{slug}/postings"
+        try:
+            resp = requests.get(url, params={"limit": 30, "q": "Chennai"}, timeout=7)
+            if resp.status_code != 200:
+                continue
+            for job in resp.json().get("content", []):
+                title = job.get("name", "")
+                loc_obj = job.get("location") or {}
+                city = loc_obj.get("city", "")
+                country = loc_obj.get("country", "")
+                is_remote = bool(loc_obj.get("remote"))
+                location = f"{city}, {country}".strip(", ")
+                if is_remote and "remote" not in location.lower():
+                    location = f"{location} (Remote)".strip()
+
+                job_id = job.get("id", "")
+                abs_url = f"https://jobs.smartrecruiters.com/{slug}/{job_id}" if job_id else ""
+                if not abs_url or not is_role_relevant(title):
+                    continue
+                loc_tier = classify_location(location)
+                if not loc_tier:
+                    continue
+
+                discovered.append({
+                    "company": company,
+                    "industry": industry,
+                    "priority": _compute_priority(industry, loc_tier),
+                    "location_tier": loc_tier,
+                    "title": title,
+                    "location": location,
+                    "url": abs_url,
+                    "source": "Company Career Site (SmartRecruiters)",
+                    "updated_at": job.get("releasedDate", ""),
+                })
+        except Exception:
+            continue
+    return discovered
+
+
+def score_skill_fit(title: str, company: str = "") -> int:
+    """Rank discovered jobs by how closely they match Ragil's verified stack (Python, SQL, Power BI, AI, Implementation)."""
+    t = f"{title} {company}".lower()
+    high_value = ["data analyst", "power bi", "bi ", "ai ", "ai/", "automation", "implementation", "analytics", "sql", "python", "etl", "ml", "solutions", "vision"]
+    return sum(2 for kw in high_value if kw in t)
+
+
 def discover_live_jobs(max_results: int = 30, write_to_jobs_txt: bool = False) -> List[Dict[str, Any]]:
-    """Run Open-Web LinkedIn/Indeed + Startup APIs (Himalayas/Jobicy) + 55+ ATS boards."""
-    logger.info("Scanning Open-Web (LinkedIn/Indeed) + Startup APIs (Himalayas/Jobicy) + 55+ ATS Boards...")
+    """Run Direct Company Career Sites (Greenhouse/Lever/Ashby/SmartRecruiters) + Startup APIs + LinkedIn, balanced & ranked by skill fit."""
+    logger.info("Scanning Direct Company Career Sites + Startup APIs + LinkedIn (Chennai & Remote | 0-3 yrs)...")
 
-    all_jobs: List[Dict[str, Any]] = []
-    # 1. Open-Web Live Search (LinkedIn Guest + JobSpy LinkedIn/Indeed)
-    all_jobs.extend(fetch_linkedin_public_guest_jobs(limit_per_query=8))
-    all_jobs.extend(fetch_jobspy_open_web(results_per_query=6))
-    # 2. Startup Remote APIs (Himalayas + Jobicy)
-    all_jobs.extend(fetch_himalayas_startup_jobs(limit=30))
-    all_jobs.extend(fetch_jobicy_startup_jobs())
-    # 3. 55+ Curated Startup & Tech ATS Boards
-    all_jobs.extend(fetch_greenhouse_jobs())
-    all_jobs.extend(fetch_lever_jobs())
-    all_jobs.extend(fetch_ashby_jobs())
-    all_jobs.extend(fetch_remotive_jobs())
+    direct_career_jobs: List[Dict[str, Any]] = []
+    # 1. Direct Company Career Sites FIRST (Greenhouse, Lever, Ashby, SmartRecruiters, Startup APIs)
+    direct_career_jobs.extend(fetch_smartrecruiters_jobs())
+    direct_career_jobs.extend(fetch_greenhouse_jobs())
+    direct_career_jobs.extend(fetch_lever_jobs())
+    direct_career_jobs.extend(fetch_ashby_jobs())
+    direct_career_jobs.extend(fetch_himalayas_startup_jobs(limit=30))
+    direct_career_jobs.extend(fetch_jobicy_startup_jobs())
+    direct_career_jobs.extend(fetch_remotive_jobs())
 
-    # Deduplicate by normalized URL and company+title
-    unique: Dict[str, Dict[str, Any]] = {}
-    seen_ct = set()
-    for j in all_jobs:
-        ct_key = f"{j['company'].lower()}::{j['title'].lower()}"
-        if j["url"] not in unique and ct_key not in seen_ct:
-            unique[j["url"]] = j
-            seen_ct.add(ct_key)
+    # 2. Live Open-Web LinkedIn / Indeed India
+    aggregator_jobs: List[Dict[str, Any]] = []
+    aggregator_jobs.extend(fetch_linkedin_public_guest_jobs(limit_per_query=6))
+    aggregator_jobs.extend(fetch_jobspy_open_web(results_per_query=5))
 
-    ranked = sorted(
-        unique.values(),
-        key=lambda x: (x.get("priority", 2), 0 if x.get("source") == "LinkedIn" else 1, x.get("company", "")),
-    )[:max_results]
+    def _dedup_and_rank(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        unique: Dict[str, Dict[str, Any]] = {}
+        seen_ct = set()
+        for j in items:
+            ct_key = f"{j['company'].lower()}::{j['title'].lower()}"
+            if j["url"] not in unique and ct_key not in seen_ct:
+                j["skill_fit"] = score_skill_fit(j["title"], j["company"])
+                unique[j["url"]] = j
+                seen_ct.add(ct_key)
+        return sorted(
+            unique.values(),
+            key=lambda x: (x.get("priority", 2), -x.get("skill_fit", 0), x.get("company", "")),
+        )
+
+    direct_ranked = _dedup_and_rank(direct_career_jobs)
+    agg_ranked = _dedup_and_rank(aggregator_jobs)
+
+    # Balanced blend: ~65% Direct Company Career Sites + ~35% LinkedIn/Indeed (so LinkedIn never crowds out direct sites!)
+    direct_quota = max(1, int(round(max_results * 0.65)))
+    selected_direct = direct_ranked[:direct_quota]
+    remaining_slots = max_results - len(selected_direct)
+
+    seen_urls = {j["url"] for j in selected_direct}
+    seen_ct = {f"{j['company'].lower()}::{j['title'].lower()}" for j in selected_direct}
+    selected_agg = []
+    for j in agg_ranked:
+        if len(selected_agg) >= remaining_slots:
+            break
+        ct = f"{j['company'].lower()}::{j['title'].lower()}"
+        if j["url"] not in seen_urls and ct not in seen_ct:
+            selected_agg.append(j)
+            seen_urls.add(j["url"])
+            seen_ct.add(ct)
+
+    # If aggregators didn't fill all remaining slots, top up with more direct career-site jobs
+    ranked = selected_direct + selected_agg
+    if len(ranked) < max_results:
+        for j in direct_ranked[len(selected_direct):]:
+            if len(ranked) >= max_results:
+                break
+            if j["url"] not in seen_urls:
+                ranked.append(j)
+                seen_urls.add(j["url"])
 
     chennai_count = sum(1 for j in ranked if j.get("location_tier") == "chennai")
     remote_count = sum(1 for j in ranked if j.get("location_tier") == "remote")
-    li_count = sum(1 for j in ranked if j.get("source") in ("LinkedIn", "Indeed"))
+    direct_count = sum(1 for j in ranked if j.get("source") not in ("LinkedIn", "Indeed"))
     logger.info(
-        f"Discovered {len(ranked)} fresh openings "
-        f"({chennai_count} Chennai, {remote_count} Remote | {li_count} from Live LinkedIn/Indeed)."
+        f"Discovered {len(ranked)} balanced openings "
+        f"({direct_count} Direct Company Career Sites, {len(ranked) - direct_count} LinkedIn/Indeed | "
+        f"{chennai_count} Chennai, {remote_count} Remote)."
     )
 
     out_json = Path("output/live_discovered_jobs.json")
@@ -674,7 +780,7 @@ def discover_live_jobs(max_results: int = 30, write_to_jobs_txt: bool = False) -
 
     if write_to_jobs_txt and ranked:
         lines = [
-            f"# Auto-Discovered Live Open-Web & ATS Jobs v3 ({datetime.now().strftime('%Y-%m-%d %H:%M')})",
+            f"# Auto-Discovered Direct Company Career Sites + Open-Web Jobs ({datetime.now().strftime('%Y-%m-%d %H:%M')})",
             "# Chennai & Remote | 0-3 yrs | AI Automation, Data/BI & Implementation",
             "",
         ]

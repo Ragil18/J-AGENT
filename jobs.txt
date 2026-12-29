@@ -1,33 +1,33 @@
-# Auto-Discovered Live Open-Web & ATS Jobs v3 (2026-12-28 18:33)
+# Auto-Discovered Direct Company Career Sites + Open-Web Jobs (2026-12-29 10:52)
 # Chennai & Remote | 0-3 yrs | AI Automation, Data/BI & Implementation
 
-# [LinkedIn | Chennai, Tamil Nadu, India] ASSA ABLOY Group - RPA Developer
-https://in.linkedin.com/jobs/view/rpa-developer-at-assa-abloy-group-4503528616
-# [LinkedIn | Chennai, Tamil Nadu, India] ASSA ABLOY Group - Power Platform Developer
-https://in.linkedin.com/jobs/view/power-platform-developer-at-assa-abloy-group-4503118201
+# [Company Career Site (SmartRecruiters) | Chennai, in] Eurofins - Leather Inspector - Chennai and Kanpur || Freelancer contract
+https://jobs.smartrecruiters.com/Eurofins/744000128190769
+# [Greenhouse | Chennai, India] Komodo Health - Implementations Operations Specialist
+https://job-boards.greenhouse.io/komodohealth/jobs/8725146002
+# [Company Career Site (SmartRecruiters) | Chennai, in] NielsenIQ - Expert (Azure Data Factory, Fabric and SQL preferred)
+https://jobs.smartrecruiters.com/NielsenIQ/744000159616179
+# [Company Career Site (SmartRecruiters) | Chennai, in] Sutherland - Forward Deployed Engineer (FDE) - L3
+https://jobs.smartrecruiters.com/Sutherland/744000168890109
+# [Company Career Site (SmartRecruiters) | Chennai, in] Sutherland - Machine Learning  Developer
+https://jobs.smartrecruiters.com/Sutherland/744000167123650
+# [Ashby | Remote, AMER] Supabase - Partner Solutions Engineer, AI Builder 
+https://jobs.ashbyhq.com/supabase/282d1dfb-b162-4ce4-a938-c4b2173230e0
+# [Greenhouse | Remote, United Kingdom] GitLab - Data Scientist, Enterprise Analytics
+https://job-boards.greenhouse.io/gitlab/jobs/8963786002
+# [Greenhouse | Remote, Canada] GitLab - Fullstack Engineer (Typescript), AI Engineering: Duo Client SDK
+https://job-boards.greenhouse.io/gitlab/jobs/8698330002
+# [Lever | Remote] Included Health - Analyst, Client Analytics
+https://jobs.lever.co/includedhealth/9b76562f-8355-4d20-8e15-48feefe1ce93
+# [Greenhouse | Remote US] Stripe - Startup Products Strategy & Operations, Insights & Analytics
+https://stripe.com/jobs/search?gh_jid=8234710
+# [LinkedIn | Chennai, Tamil Nadu, India] MagickTech Pvt Ltd - AI Engineer – AI/ML & Computer Vision
+https://in.linkedin.com/jobs/view/ai-engineer-%E2%80%93-ai-ml-computer-vision-at-magicktech-pvt-ltd-4506141735
+# [LinkedIn | Chennai, Tamil Nadu, India] Husky Technologies - Data Analyst - Cloud (Development Engineering)- Husky (India),Chennai
+https://in.linkedin.com/jobs/view/data-analyst-cloud-development-engineering-husky-india-chennai-at-husky-technologies-4505809986
 # [LinkedIn | Chennai, Tamil Nadu, India] Aptiv - Analytics and Visualization Specialist
 https://in.linkedin.com/jobs/view/analytics-and-visualization-specialist-at-aptiv-4495177658
-# [LinkedIn | Chennai, Tamil Nadu, India] Aptiv - MLOps Engineer
-https://in.linkedin.com/jobs/view/mlops-engineer-at-aptiv-4439075921
-# [LinkedIn | Chennai, Tamil Nadu, India] CGI - AI Developers
-https://in.linkedin.com/jobs/view/ai-developers-at-cgi-4504827609
-# [LinkedIn | Chennai, Tamil Nadu, India] Cognizant - Workday Integrations/Studio Consulting (Global Delivery Center)
-https://in.linkedin.com/jobs/view/workday-integrations-studio-consulting-global-delivery-center-at-cognizant-4336565356
-# [LinkedIn | Chennai, Tamil Nadu, India] DHL - BI & Data Engineer (Frontend & Backend)
-https://in.linkedin.com/jobs/view/bi-data-engineer-frontend-backend-at-dhl-4505149977
+# [LinkedIn | Chennai, Tamil Nadu, India] DHL - Intelligent Automation Expert
+https://in.linkedin.com/jobs/view/intelligent-automation-expert-at-dhl-4501017749
 # [LinkedIn | Chennai, Tamil Nadu, India] Flexiple - AI Engineer – Healthcare & RCM
 https://in.linkedin.com/jobs/view/ai-engineer-%E2%80%93-healthcare-rcm-at-flexiple-4506364157
-# [LinkedIn | Chennai, Tamil Nadu, India] GRUNDFOS - CBS CSU Associate AI Engineer
-https://in.linkedin.com/jobs/view/cbs-csu-associate-ai-engineer-at-grundfos-4482866225
-# [LinkedIn | Chennai, Tamil Nadu, India] Guidehouse - Data Analyst
-https://in.linkedin.com/jobs/view/data-analyst-at-guidehouse-4498525491
-# [LinkedIn | Chennai, Tamil Nadu, India] Husky Technologies - Data Analyst - Cloud (Development Engineering)- Husky (India),Chennai
-https://in.linkedin.com/jobs/view/data-analyst-cloud-development-engineering-husky-india-chennai-at-husky-technologies-4505560986
-# [LinkedIn | Chennai, Tamil Nadu, India] Husky Technologies - DST Business Analyst and Business Intelligence Developer - Husky (Guindy,Chennai)
-https://in.linkedin.com/jobs/view/dst-business-analyst-and-business-intelligence-developer-husky-guindy-chennai-at-husky-technologies-4505569544
-# [LinkedIn | Chennai, Tamil Nadu, India] Infosys - Power BI, DAX Consultant
-https://in.linkedin.com/jobs/view/power-bi-dax-consultant-at-infosys-4505265849
-# [LinkedIn | Chennai, Tamil Nadu, India] Kuehne+Nagel - Global Contract Logistics IT - Implementation Engineer(Blue Yonder WMS)
-https://in.linkedin.com/jobs/view/global-contract-logistics-it-implementation-engineer-blue-yonder-wms-at-kuehne%2Bnagel-4496719756
-# [LinkedIn | Chennai, Tamil Nadu, India] NatWest Group - Data Analyst
-https://in.linkedin.com/jobs/view/data-analyst-at-natwest-group-4504842219
