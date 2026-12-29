@@ -1,8 +1,6 @@
-# Auto-Discovered Direct Company Career Sites + Open-Web Jobs (2026-12-29 10:52)
+# Auto-Discovered Direct Company Career Sites + Open-Web Jobs (2026-12-29 12:01)
 # Chennai & Remote | 0-3 yrs | AI Automation, Data/BI & Implementation
 
-# [Company Career Site (SmartRecruiters) | Chennai, in] Eurofins - Leather Inspector - Chennai and Kanpur || Freelancer contract
-https://jobs.smartrecruiters.com/Eurofins/744000128190769
 # [Greenhouse | Chennai, India] Komodo Health - Implementations Operations Specialist
 https://job-boards.greenhouse.io/komodohealth/jobs/8725146002
 # [Company Career Site (SmartRecruiters) | Chennai, in] NielsenIQ - Expert (Azure Data Factory, Fabric and SQL preferred)
@@ -11,23 +9,35 @@ https://jobs.smartrecruiters.com/NielsenIQ/744000159616179
 https://jobs.smartrecruiters.com/Sutherland/744000168890109
 # [Company Career Site (SmartRecruiters) | Chennai, in] Sutherland - Machine Learning  Developer
 https://jobs.smartrecruiters.com/Sutherland/744000167123650
-# [Ashby | Remote, AMER] Supabase - Partner Solutions Engineer, AI Builder 
-https://jobs.ashbyhq.com/supabase/282d1dfb-b162-4ce4-a938-c4b2173230e0
-# [Greenhouse | Remote, United Kingdom] GitLab - Data Scientist, Enterprise Analytics
-https://job-boards.greenhouse.io/gitlab/jobs/8963786002
-# [Greenhouse | Remote, Canada] GitLab - Fullstack Engineer (Typescript), AI Engineering: Duo Client SDK
-https://job-boards.greenhouse.io/gitlab/jobs/8698330002
 # [Lever | Remote] Included Health - Analyst, Client Analytics
 https://jobs.lever.co/includedhealth/9b76562f-8355-4d20-8e15-48feefe1ce93
-# [Greenhouse | Remote US] Stripe - Startup Products Strategy & Operations, Insights & Analytics
-https://stripe.com/jobs/search?gh_jid=8234710
-# [LinkedIn | Chennai, Tamil Nadu, India] MagickTech Pvt Ltd - AI Engineer – AI/ML & Computer Vision
-https://in.linkedin.com/jobs/view/ai-engineer-%E2%80%93-ai-ml-computer-vision-at-magicktech-pvt-ltd-4506141735
+# [Ashby | Remote, Global] Supabase - AI Platform Engineer
+https://jobs.ashbyhq.com/supabase/3b5d54ca-741b-45ac-bd3f-31605a0d3541
+# [Ashby | Remote, Global] Supabase - Software Engineer - AI Tooling
+https://jobs.ashbyhq.com/supabase/0055f731-cffa-4c74-9c00-8abfa579873d
+# [Greenhouse | Remote - Brazil; Sao Paulo, Brazil] Databricks - Associate Forward Deployed Engineer
+https://databricks.com/company/careers/open-positions/job?gh_jid=8686204002
+# [Greenhouse | Remote - Brazil; Sao Paulo, Brazil] Databricks - Forward Deployed Engineer
+https://databricks.com/company/careers/open-positions/job?gh_jid=8934111002
+# [Greenhouse | Remote - India] Databricks - Forward Deployed Engineer (FDE) 
+https://databricks.com/company/careers/open-positions/job?gh_jid=8876613002
+# [Ashby | Remote] ElevenLabs - Developer Experience Engineer
+https://jobs.ashbyhq.com/ElevenLabs/d16a7ad6-ffbd-4655-8716-4872263f99ce
+# [Ashby | Remote] ElevenLabs - Full-Stack Engineer (Backend Leaning) - Platform Engineering
+https://jobs.ashbyhq.com/ElevenLabs/ce3d5a59-fb8c-482b-bc3f-60e44576c5e0
+# [Ashby | Remote] ElevenLabs - Full-Stack Engineer (Backend Leaning) - Payments Engineering
+https://jobs.ashbyhq.com/ElevenLabs/e4e0450f-d139-4f8e-b210-2f326a680d90
+# [Linkedin | Chennai, Tamil Nadu, India] MagickTech Pvt Ltd - AI Engineer – AI/ML & Computer Vision
+https://www.linkedin.com/jobs/view/4506141735
 # [LinkedIn | Chennai, Tamil Nadu, India] Husky Technologies - Data Analyst - Cloud (Development Engineering)- Husky (India),Chennai
-https://in.linkedin.com/jobs/view/data-analyst-cloud-development-engineering-husky-india-chennai-at-husky-technologies-4505809986
+https://in.linkedin.com/jobs/view/data-analyst-cloud-development-engineering-husky-india-chennai-at-husky-technologies-4505866902
 # [LinkedIn | Chennai, Tamil Nadu, India] Aptiv - Analytics and Visualization Specialist
 https://in.linkedin.com/jobs/view/analytics-and-visualization-specialist-at-aptiv-4495177658
-# [LinkedIn | Chennai, Tamil Nadu, India] DHL - Intelligent Automation Expert
-https://in.linkedin.com/jobs/view/intelligent-automation-expert-at-dhl-4501017749
+# [LinkedIn | Chennai, Tamil Nadu, India] FE fundinfo - Data Analyst
+https://in.linkedin.com/jobs/view/data-analyst-at-fe-fundinfo-4506897950
 # [LinkedIn | Chennai, Tamil Nadu, India] Flexiple - AI Engineer – Healthcare & RCM
 https://in.linkedin.com/jobs/view/ai-engineer-%E2%80%93-healthcare-rcm-at-flexiple-4506364157
+# [LinkedIn | Chennai, Tamil Nadu, India] GRUNDFOS - CBS CSU Associate AI Engineer
+https://in.linkedin.com/jobs/view/cbs-csu-associate-ai-engineer-at-grundfos-4482866225
+# [LinkedIn | Chennai, Tamil Nadu, India] Guidehouse - Data Analyst
+https://in.linkedin.com/jobs/view/data-analyst-at-guidehouse-4498525491
