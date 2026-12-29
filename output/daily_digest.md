@@ -1,39 +1,44 @@
-## Daily Job Digest — 2026-12-15 (5 New Matches Ready)
+## Daily Job Digest — 2026-12-28 (5 New Matches Ready)
 
-> **Priority #1:** Healthcare & HealthTech | **Markets:** India (Chennai / Bengaluru / Hyderabad / Remote India) + Global Remote
+> **Best-Fit Focus:** AI Automation, Data & BI Analytics (All Industries) | **Markets:** Chennai & Remote (0–3 yrs)
 > Download all tailored **1-Page ATS PDFs** and **Cover Letters** from the **Artifacts** section of today's GitHub Actions run.
 
 | # | Company | Role | Industry | Location | ATS Score | Action |
 |---|---|---|---|---|:---:|---|
-| 1 | **Databricks** | AI Engineer, AI FDE | Data / AI | Bengaluru, India | **93%** | [Apply Now](https://databricks.com/company/careers/open-positions/job?gh_jid=8878948002) |
-| 2 | **Databricks** | Evergreen - AI Engineer, AI FDE | Data / AI | Mumbai, India | **93%** | [Apply Now](https://databricks.com/company/careers/open-positions/job?gh_jid=8878949002) |
-| 3 | **Meesho** | Senior Product Manager - Data & Analytics Platform | E-Commerce | Bangalore, Karnataka | **89%** | [Apply Now](https://jobs.lever.co/meesho/97ce9e5a-a8bb-446d-a8db-9078603b106f) |
-| 4 | **Scale AI** | Support Systems Specialist (Zendesk, Routing & Analytics) | AI | India | **93%** | [Apply Now](https://job-boards.greenhouse.io/scaleai/jobs/4684808005) |
-| 5 | **GitLab** | Fullstack Engineer (Typescript), AI Engineering: Duo Client SDK | Remote Tech | Remote, Canada | **90%** | [Apply Now](https://job-boards.greenhouse.io/gitlab/jobs/8698330002) |
+| 1 | **Aptiv** | Analytics and Visualization Specialist | LinkedIn Live | Chennai, Tamil Nadu, India | **90%** | [Apply Now](https://in.linkedin.com/jobs/view/analytics-and-visualization-specialist-at-aptiv-4495177658) |
+| 2 | **CGI** | AI Developers | LinkedIn Live | Chennai, Tamil Nadu, India | **90%** | [Apply Now](https://in.linkedin.com/jobs/view/ai-developers-at-cgi-4504827609) |
+| 3 | **Cognizant** | Workday Integrations/Studio Consulting (Global Delivery Center) | LinkedIn Live | Chennai, Tamil Nadu, India | **90%** | [Apply Now](https://in.linkedin.com/jobs/view/workday-integrations-studio-consulting-global-delivery-center-at-cognizant-4336565356) |
+| 4 | **DHL** | BI & Data Engineer (Frontend & Backend) | LinkedIn Live | Chennai, Tamil Nadu, India | **90%** | [Apply Now](https://in.linkedin.com/jobs/view/bi-data-engineer-frontend-backend-at-dhl-4505149977) |
+| 5 | **Flexiple** | AI Engineer – Healthcare & RCM | LinkedIn Live | Chennai, Tamil Nadu, India | **92%** | [Apply Now](https://in.linkedin.com/jobs/view/ai-engineer-%E2%80%93-healthcare-rcm-at-flexiple-4506364157) |
 
-### Ready-to-Copy LinkedIn Recruiter DMs
+### Ready-to-Copy LinkedIn Recruiter DMs & Direct HR Contacts
 
-#### Databricks — AI Engineer, AI FDE (`Resume_Databricks_AI_Engineer_AI_FDE.pdf`)
+#### Aptiv — Analytics and Visualization Specialist (`Resume_Aptiv_Analytics_and_Visualization_Specialist.pdf`)
+- **HR Emails:** `talent@in.linkedin.com`, `recruiting@in.linkedin.com`, `careers@in.linkedin.com` | **[Find Recruiters on LinkedIn](https://www.linkedin.com/search/results/people/?keywords=Aptiv+recruiter+OR+talent+acquisition+OR+HR)**
 ```text
-Hi! I just applied for AI Engineer, AI FDE at Databricks. I build production Python/SQL/Power BI & AI automation pipelines (DAC Developers & Neuberg Diagnostics — cut turnaround 20%, saved 10+ hrs/wk via automated reporting). Happy to share my tailored resume! https://ragil-portfolio-site.vercel.app/
+Hi! I just applied for Analytics and Visualization Specialist at Aptiv. I build production Python/SQL/Power BI & AI automation pipelines (DAC Developers & Neuberg Diagnostics — cut turnaround 20%, lifted efficiency 25% with YOLO v8/OpenCV, saved 10+ hrs/wk). Happy to share my tailored resume! https://ragil-portfolio-site.vercel.app/
 ```
 
-#### Databricks — Evergreen - AI Engineer, AI FDE (`Resume_Databricks_Evergreen_-_AI_Engineer_AI_FDE.pdf`)
+#### CGI — AI Developers (`Resume_CGI_AI_Developers.pdf`)
+- **HR Emails:** `talent@in.linkedin.com`, `recruiting@in.linkedin.com`, `careers@in.linkedin.com` | **[Find Recruiters on LinkedIn](https://www.linkedin.com/search/results/people/?keywords=CGI+recruiter+OR+talent+acquisition+OR+HR)**
 ```text
-Hi! I just applied for Evergreen - AI Engineer, AI FDE at Databricks. I build production Python/SQL/Power BI & AI automation pipelines (DAC Developers & Neuberg Diagnostics — cut turnaround 20%, saved 10+ hrs/wk via automated reporting). Happy to share my tailored resume! https://ragil-portfolio-site.vercel.app/
+Hi! I just applied for AI Developers at CGI. I build production Python/SQL/Power BI & AI automation pipelines (DAC Developers & Neuberg Diagnostics — cut turnaround 20%, lifted efficiency 25% with YOLO v8/OpenCV, saved 10+ hrs/wk). Happy to share my tailored resume! https://ragil-portfolio-site.vercel.app/
 ```
 
-#### Meesho — Senior Product Manager - Data & Analytics Platform (`Resume_Meesho_Senior_Product_Manager_-_Data__Analytics_Platform.pdf`)
+#### Cognizant — Workday Integrations/Studio Consulting (Global Delivery Center) (`Resume_Cognizant_Workday_IntegrationsStudio_Consulting_Global_Delivery_Center.pdf`)
+- **HR Emails:** `talent@in.linkedin.com`, `recruiting@in.linkedin.com`, `careers@in.linkedin.com` | **[Find Recruiters on LinkedIn](https://www.linkedin.com/search/results/people/?keywords=Cognizant+recruiter+OR+talent+acquisition+OR+HR)**
 ```text
-Hi! I just applied for Senior Product Manager - Data & Analytics Platform at Meesho. I build production Python/SQL/Power BI & AI automation pipelines (DAC Developers & Neuberg Diagnostics — cut turnaround 20%, saved 10+ hrs/wk via automated reporting). Happy to share my tailored resume! https://ragil-portfolio-site.vercel.app/
+Hi! I'm applying for Workday Integrations/Studio Consulting (Global Delivery Center) at Cognizant. I have 2+ yrs of hands-on rollout, API integration, SQL data migration & workflow automation experience (Neu5R app validation + DAC Developers WhatsApp/Power BI rollouts). Would love to connect! https://ragil-portfolio-site.vercel.app/
 ```
 
-#### Scale AI — Support Systems Specialist (Zendesk, Routing & Analytics) (`Resume_Scale_AI_Support_Systems_Specialist_Zendesk_Routing__Analytics.pdf`)
+#### DHL — BI & Data Engineer (Frontend & Backend) (`Resume_DHL_BI__Data_Engineer_Frontend__Backend.pdf`)
+- **HR Emails:** `talent@in.linkedin.com`, `recruiting@in.linkedin.com`, `careers@in.linkedin.com` | **[Find Recruiters on LinkedIn](https://www.linkedin.com/search/results/people/?keywords=DHL+recruiter+OR+talent+acquisition+OR+HR)**
 ```text
-Hi! I just applied for Support Systems Specialist (Zendesk, Routing & Analytics) at Scale AI. I build production Python/SQL/Power BI & AI automation pipelines (DAC Developers & Neuberg Diagnostics — cut turnaround 20%, saved 10+ hrs/wk via automated reporting). Happy to share my tailored resume! https://ragil-portfolio-site.vercel.app/
+Hi! I just applied for BI & Data Engineer (Frontend & Backend) at DHL. I build production Python/SQL/Power BI & AI automation pipelines (DAC Developers & Neuberg Diagnostics — cut turnaround 20%, lifted efficiency 25% with YOLO v8/OpenCV, saved 10+ hrs/wk). Happy to share my tailored resume! https://ragil-portfolio-site.vercel.app/
 ```
 
-#### GitLab — Fullstack Engineer (Typescript), AI Engineering: Duo Client SDK (`Resume_GitLab_Fullstack_Engineer_Typescript_AI_Engineering_Duo_Client_SDK.pdf`)
+#### Flexiple — AI Engineer – Healthcare & RCM (`Resume_Flexiple_AI_Engineer__Healthcare__RCM.pdf`)
+- **HR Emails:** `talent@in.linkedin.com`, `recruiting@in.linkedin.com`, `careers@in.linkedin.com` | **[Find Recruiters on LinkedIn](https://www.linkedin.com/search/results/people/?keywords=Flexiple+recruiter+OR+talent+acquisition+OR+HR)**
 ```text
-Hi! I just applied for Fullstack Engineer (Typescript), AI Engineering: Duo Client SDK at GitLab. I build production Python/SQL/Power BI & AI automation pipelines (DAC Developers & Neuberg Diagnostics — cut turnaround 20%, saved 10+ hrs/wk via automated reporting). Happy to share my tailored resume! https://ragil-portfolio-site.vercel.app/
+Hi! I just applied for the AI Engineer – Healthcare & RCM role at Flexiple. I have ~2 yrs of healthcare analytics & automation experience at Neuberg Diagnostics (Neu5R EHR validation, 20% TAT reduction, SQL/Power BI) + AI workflows at DAC Developers. Would love to connect! Portfolio: https://ragil-portfolio-site.vercel.app/
 ```
