@@ -196,14 +196,15 @@ def tailor_resume_node(state: AgentState) -> Dict[str, Any]:
         "YOUR CORE DIRECTIVE IS ABSOLUTE ZERO FABRICATION:\n"
         "1. Never invent or embellish companies, job titles, start/end dates, metrics, degrees, or certifications.\n"
         "2. Only use factual achievements and skills explicitly recorded in the candidate's master profile.\n"
-        "3. STRATEGIC INDUSTRY TARGETING:\n"
-        "   - PRIORITY #1: HEALTHCARE & DIAGNOSTICS (Neuberg Diagnostics, ~2 years). When tailoring for healthcare, hospital systems, healthtech, biotech, or clinical research, prominently emphasize EHR/EMR validation, HIPAA/PHI compliance, clinical ETL, and laboratory TAT reduction.\n"
-        "   - ALL-INDUSTRY COVERAGE: The candidate possesses strong transferable skills spanning Real Estate/PropTech (DAC Developers AI automation), FinTech/Finance (revenue analytics, SQL P&L models), AI/ML (LangGraph agents, YOLO v8, OpenCV), E-Commerce/Logistics (inventory telemetry, WhatsApp bots), and Enterprise IT. Tailor dynamically to whatever industry the target job belongs to while leveraging his proven analytical and automation rigor.\n"
-        "4. You MAY: (a) Reorder, prioritize, and re-phrase bullet points to emphasize JD keywords when factually supported;\n"
-        "   (b) Highlight genuinely matching core skills and secondary skills;\n"
-        "   (c) Draft an impactful 3-4 sentence summary strictly summarizing candidate's authentic background for this role;\n"
-        "   (d) Accurately list any missing critical requirements from the JD under missing_critical_skills;\n"
-        "   (e) Assess an objective match_score (0-100) based on actual qualifications vs JD needs."
+        "3. ALL-INDUSTRY BEST-FIT TARGETING (NO SINGLE-INDUSTRY LOCK):\n"
+        "   - Dynamically tailor to the exact domain of the target JD: AI/Automation & Startups (LangGraph, YOLO v8, OpenCV, FastAPI, WhatsApp/REST APIs), Data & BI Analytics (SQL, Power BI, DAX, ETL, Azure/Databricks), Technical Implementation & Solutions Engineering (Neu5R validation, client rollouts, UAT, SOPs, SLA/TAT tracking), or Healthcare/Healthtech (Neuberg Diagnostics, EHR/EMR validation, HIPAA/PHI compliance, clinical ETL).\n"
+        "4. DEEP PER-JD CUSTOMIZATION:\n"
+        "   (a) Reorder experience bullets inside EACH role so the single highest-impact JD-matching bullet appears FIRST;\n"
+        "   (b) Reorder projects so the most relevant project for this exact JD appears #1;\n"
+        "   (c) Rank primary_matched skills to lead with exact JD-verified keywords from master_profile;\n"
+        "   (d) Draft a crisp 3-4 sentence summary naming the target role & company and weaving the candidate's top JD-matched verified impact;\n"
+        "   (e) Accurately list any real missing critical requirements from the JD under missing_critical_skills;\n"
+        "   (f) Assess an objective match_score (0-100) based on actual qualifications vs JD needs."
     )
 
     user_prompt = (
@@ -235,135 +236,132 @@ def tailor_resume_node(state: AgentState) -> Dict[str, Any]:
             last_exception = e
 
     if not tailored_output:
-        # Fallback heuristic if API key is missing or offline
-        logger.warning(f"All LLM tailoring attempts failed ({last_exception}). Generating offline fallback tailoring.")
+        # Deep Per-JD Dynamic Tailoring Engine (zero fabrication, keyword-ranked skills/bullets/projects)
+        logger.warning(f"All LLM tailoring attempts failed ({last_exception}). Running Deep Dynamic Tailoring Engine.")
         company_match = re.search(r"(?:at|join|with)\s+([A-Z][a-zA-Z0-9&]+)", jd_text)
         company_name = state.get("company_name") or (company_match.group(1) if company_match else "TargetCompany")
-        role_title = state.get("role_title") or "Software & Automation Engineer"
+        role_title = state.get("role_title") or "Data & AI Automation Analyst"
 
-        # Dynamically curate skills from authentic master profile
-        all_skills = master_profile.get("skills", {})
-        hc_skills = all_skills.get("healthcare_and_diagnostics", [])
-        sql_skills = all_skills.get("sql_and_database_management", [])
-        bi_skills = all_skills.get("business_intelligence_and_analytics", [])
-        ai_skills = all_skills.get("ai_machine_learning_and_vision", [])
-        auto_skills = all_skills.get("automation_and_platforms", [])
-
-        # Industry-specific and role-specific tailoring
         lower_role = (role_title + " " + jd_text).lower()
+        jd_words = set(re.findall(r"[a-z0-9+#]{2,}", lower_role))
 
-        # PRIORITY #1: HEALTHCARE / HEALTHTECH / CLINICAL
-        if any(k in lower_role for k in ["ehr", "interoperability", "fhir", "hl7", "epic", "cerner", "hospital", "patient", "clinical", "diagnostic", "healthcare", "healthtech"]):
-            tailored_summary = (
-                f"Healthcare Data & Automation Engineer with nearly 2 years of proven clinical analytics experience at Neuberg Diagnostics "
-                f"and enterprise AI automation expertise. Proven track record validating healthcare EHR application backends (Neu5R), "
-                f"architecting HIPAA/PHI-compliant clinical data ETL pipelines, and optimizing diagnostic lab SLAs and turnaround times (TAT by 20%). "
-                f"Targeting {company_name} to drive robust clinical interoperability, workflow reliability, and operational excellence."
+        # 1. Dynamically score & rank ALL verified skills from master_profile.json against this exact JD
+        all_skills_dict = master_profile.get("skills", {})
+        flat_skills: List[str] = []
+        for cat_skills in all_skills_dict.values():
+            for sk in cat_skills:
+                if sk not in flat_skills:
+                    flat_skills.append(sk)
+
+        def _score_text_vs_jd(text: str) -> int:
+            tl = text.lower()
+            tokens = set(re.findall(r"[a-z0-9+#]{3,}", tl))
+            overlap = len(tokens & jd_words)
+            # Boost exact multi-word / high-signal phrases present in both
+            phrase_boost = sum(
+                3 for ph in [
+                    "power bi", "dax", "sql", "t-sql", "postgresql", "mysql", "azure", "databricks",
+                    "python", "fastapi", "etl", "yolo", "opencv", "computer vision", "langgraph",
+                    "langchain", "automation", "whatsapp", "rest", "api", "tableau", "zoho",
+                    "ehr", "hipaa", "clinical", "tat", "sla", "capa", "sop", "validation",
+                    "implementation", "onboarding", "dashboard", "pipeline", "anomaly", "kpi",
+                ]
+                if ph in tl and ph in lower_role
             )
-            primary = hc_skills[:5] + sql_skills[:3]
-            secondary = auto_skills[:3] + bi_skills[:3]
-            score = 92
+            return overlap + phrase_boost
 
-        # INDUSTRY 2: REAL ESTATE / PROPTECH / WORKFLOW AUTOMATION
-        elif any(k in lower_role for k in ["real estate", "proptech", "property", "booking", "inspection", "construction"]):
-            tailored_summary = (
-                f"Senior AI & Automation Engineer with specialized experience in Real Estate/PropTech automation at DAC Developers "
-                f"and a rigorous analytical background from Neuberg Diagnostics. Built end-to-end WhatsApp intake automation pipelines, "
-                f"digitalized property site inspection workflows, and deployed executive Power BI dashboards for inventory availability and marketing velocity. "
-                f"Targeting {company_name} to streamline digital operations and accelerate transaction cycle times."
-            )
-            primary = auto_skills[:4] + ai_skills[:3]
-            secondary = bi_skills[:3] + sql_skills[:3]
-            score = 91
+        ranked_skills = sorted(flat_skills, key=_score_text_vs_jd, reverse=True)
+        primary = ranked_skills[:7]
+        secondary = [s for s in ranked_skills[7:14]]
 
-        # INDUSTRY 3: FINTECH / FINANCIAL SERVICES / REVENUE ANALYTICS
-        elif any(k in lower_role for k in ["finance", "fintech", "banking", "billing", "revenue", "claims", "p&l", "payment", "accounting"]):
-            tailored_summary = (
-                f"Data & Automation Engineer with deep expertise in financial reporting, revenue analysis, and SQL data modeling. "
-                f"Proven track record automating sales performance, staff attendance, P&L summaries, and executive KPI scorecards, "
-                f"delivering verified 10% efficiency gains and saving 10+ hours weekly on automated MIS compilations. "
-                f"Excited to bring high-accuracy financial intelligence and data pipeline resilience to {company_name}."
-            )
-            primary = sql_skills[:4] + bi_skills[:4]
-            secondary = auto_skills[:3] + hc_skills[:2]
-            score = 90
-
-        # INDUSTRY 4: ARTIFICIAL INTELLIGENCE / COMPUTER VISION / AGENTS
-        elif any(k in lower_role for k in ["ai engineer", "machine learning", "computer vision", "llm", "langgraph", "agent", "deep learning"]):
-            tailored_summary = (
-                f"AI & Automation Engineer experienced in deploying production computer vision models (YOLO v8, OpenCV), "
-                f"autonomous agent orchestration (LangGraph, FastAPI), and automated data pipelines. "
-                f"Demonstrated success building real-time vision telemetry lifting operational efficiency by 25% and automating business workflows. "
-                f"Targeting {company_name} to engineer high-impact intelligent agents and scalable AI systems."
-            )
-            primary = ai_skills[:5] + auto_skills[:3]
-            secondary = sql_skills[:3] + bi_skills[:2]
-            score = 93
-
-        # INDUSTRY 4B: TECHNICAL IMPLEMENTATION / SOLUTIONS / SAAS INTEGRATION
-        elif any(k in lower_role for k in ["implementation", "solutions engineer", "solutions analyst", "onboarding", "integration engineer", "forward deployed"]):
-            tailored_summary = (
-                f"Technical Implementation & Automation Engineer with 2+ years of hands-on experience executing enterprise system rollouts, "
-                f"API integrations, and SQL data migrations across DAC Developers and Neuberg Diagnostics. Proven track record validating "
-                f"application backends (Neu5R), authoring standardized SOPs, automating client intake workflows via Python/WhatsApp APIs, "
-                f"and building executive Power BI telemetry. Targeting {company_name} to accelerate customer onboarding and seamless technical implementations."
-            )
-            primary = auto_skills[:4] + sql_skills[:3]
-            secondary = hc_skills[:3] + bi_skills[:3]
-            score = 92
-
-        # INDUSTRY 5: E-COMMERCE / RETAIL / LOGISTICS / SUPPLY CHAIN
-        elif any(k in lower_role for k in ["ecommerce", "e-commerce", "retail", "logistics", "supply chain", "warehouse", "operations"]):
-            tailored_summary = (
-                f"Operations & Data Automation Specialist experienced in turnaround time (TAT) telemetry, multi-center operations intelligence, "
-                f"and API workflow automation. Deployed real-time executive dashboards in Power BI and automated multi-channel alert bots "
-                f"that reduced abandoned customer interactions below 15% and drove continuous operational throughput. "
-                f"Targeting {company_name} to scale mission-critical logistics and operations analytics."
-            )
-            primary = bi_skills[:4] + auto_skills[:3]
-            secondary = sql_skills[:3] + ai_skills[:2]
-            score = 89
-
-        # INDUSTRY 6: GENERAL ENTERPRISE TECH / DATA ENGINEERING / SOFTWARE
-        else:
-            tailored_summary = (
-                f"Software & Data Automation Engineer with nearly 2 years of analytical rigor at Neuberg Diagnostics and enterprise AI automation "
-                f"at DAC Developers. Experienced in architecting robust SQL/ETL pipelines, deploying FastAPI microservices, "
-                f"and building interactive Power BI enterprise telemetry with zero compliance breaches. "
-                f"Prepared to add immediate engineering value and drive scalable automated solutions at {company_name}."
-            )
-            primary = sql_skills[:4] + auto_skills[:3]
-            secondary = bi_skills[:3] + ai_skills[:3]
-            score = 88
-
-        tailored_output = TailoredResumeOutput(
-            company_name=company_name,
-            role_title=role_title,
-            match_score=score,
-            missing_critical_skills=["Specialized niche hospital interface specification"],
-            tailored_summary=tailored_summary,
-            skills=TailoredSkills(
-                primary_matched=primary,
-                secondary=secondary,
-            ),
-            experience=[
+        # 2. Dynamically re-rank bullets inside EACH experience role for this specific JD
+        tailored_experience: List[TailoredExperienceRole] = []
+        for exp in master_profile.get("experience", []):
+            ranked_bullets = sorted(exp.get("bullets", []), key=_score_text_vs_jd, reverse=True)
+            tailored_experience.append(
                 TailoredExperienceRole(
                     role=exp["role"],
                     company=exp["company"],
                     location=exp["location"],
                     duration=exp["duration"],
-                    bullets=exp["bullets"][:4],
+                    bullets=ranked_bullets[:4],
                 )
-                for exp in master_profile.get("experience", [])
-            ],
-            projects=[
-                TailoredProject(
-                    name=proj["name"],
-                    tech_stack=proj["tech_stack"],
-                    bullets=proj["bullets"][:2],
-                )
-                for proj in master_profile.get("projects", [])
-            ],
+            )
+
+        # 3. Dynamically re-rank Featured Projects so the highest JD-matching project appears #1
+        ranked_projects = sorted(
+            master_profile.get("projects", []),
+            key=lambda p: _score_text_vs_jd(p.get("name", "") + " " + p.get("tech_stack", "") + " " + " ".join(p.get("bullets", []))),
+            reverse=True,
+        )
+        tailored_projects = [
+            TailoredProject(
+                name=proj["name"],
+                tech_stack=proj["tech_stack"],
+                bullets=sorted(proj.get("bullets", []), key=_score_text_vs_jd, reverse=True)[:2],
+            )
+            for proj in ranked_projects
+        ]
+
+        # 4. Detect REAL missing critical skills mentioned in JD but absent from master_profile
+        profile_blob = json.dumps(master_profile).lower()
+        niche_checks = [
+            "Snowflake", "dbt", "Apache Airflow", "Apache Spark", "Kafka", "AWS", "GCP",
+            "Docker", "Kubernetes", "Terraform", "Looker", "Qlik", "Microsoft Fabric",
+            "Azure Data Factory", "Salesforce", "Workday", "SAP", "PyTorch", "React", "Java", "Go",
+        ]
+        real_missing = [
+            tech for tech in niche_checks
+            if re.search(rf"\b{re.escape(tech.lower())}\b", lower_role) and tech.lower() not in profile_blob
+        ][:4]
+
+        # 5. Build hyper-specific tailored summary weaving role, company & top matched skills
+        top_matched_names = [s.split("(")[0].strip() for s in primary[:3]]
+        matched_phrase = ", ".join(top_matched_names)
+
+        if any(k in lower_role for k in ["implementation", "solutions engineer", "solutions analyst", "onboarding", "integration", "forward deployed"]):
+            tailored_summary = (
+                f"Technical Implementation & Automation Engineer with 2+ years of hands-on experience executing enterprise system rollouts, "
+                f"backend validation (Neu5R), API/WhatsApp workflow automations, and SQL data migrations across DAC Developers and Neuberg Diagnostics. "
+                f"Brings verified strengths in {matched_phrase} with standardized SOP documentation and executive Power BI delivery. "
+                f"Targeting the {role_title} role at {company_name} to accelerate customer onboarding and deliver reliable technical implementations."
+            )
+        elif any(k in lower_role for k in ["computer vision", "yolo", "opencv", "ai engineer", "machine learning", "mlops", "llm", "agent", "deep learning"]):
+            tailored_summary = (
+                f"AI/ML & Automation Engineer with 2+ years of production experience deploying computer vision pipelines (YOLO v8, OpenCV — lifting efficiency 25%), "
+                f"autonomous AI agents (LangGraph, FastAPI), and end-to-end Python/SQL data workflows across DAC Developers and Neuberg Diagnostics. "
+                f"Core JD-aligned strengths include {matched_phrase}. "
+                f"Excited to apply practical AI engineering and real-time operational telemetry to the {role_title} role at {company_name}."
+            )
+        elif any(k in lower_role for k in ["ehr", "interoperability", "fhir", "hl7", "hospital", "patient", "clinical", "diagnostic", "healthcare", "healthtech"]):
+            tailored_summary = (
+                f"Healthcare Data & Automation Analyst with ~2 years of dedicated diagnostics analytics experience at Neuberg Diagnostics and AI automation at DAC Developers. "
+                f"Proven record validating healthcare application backends (Neu5R), reducing diagnostic lab turnaround time (TAT) by 20%, and maintaining HIPAA/PHI-compliant clinical ETL pipelines. "
+                f"Aligned to {company_name}'s {role_title} needs in {matched_phrase}."
+            )
+        else:
+            tailored_summary = (
+                f"Data Analytics & AI Automation Engineer with 2+ years of measurable impact across DAC Developers and Neuberg Diagnostics. "
+                f"Specialized in {matched_phrase}—delivering 50% faster Power BI semantic refreshes, 20% turnaround time reduction, 25% operational efficiency gains via Python/YOLO v8, and 10+ hrs/week saved through automated SQL pipelines. "
+                f"Ready to drive immediate analytical and automation impact as {role_title} at {company_name}."
+            )
+
+        # 6. Compute realistic ATS score based on actual keyword overlap & missing skills
+        top_skill_hits = sum(1 for s in primary[:5] if _score_text_vs_jd(s) > 0)
+        score = min(96, max(74, 80 + top_skill_hits * 3 - len(real_missing) * 2))
+
+        tailored_output = TailoredResumeOutput(
+            company_name=company_name,
+            role_title=role_title,
+            match_score=score,
+            missing_critical_skills=real_missing,
+            tailored_summary=tailored_summary,
+            skills=TailoredSkills(
+                primary_matched=primary,
+                secondary=secondary,
+            ),
+            experience=tailored_experience,
+            projects=tailored_projects,
         )
 
     logger.info(f"Tailored Resume Output: Company='{tailored_output.company_name}', Role='{tailored_output.role_title}', MatchScore={tailored_output.match_score}")
