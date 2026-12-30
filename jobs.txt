@@ -1,4 +1,4 @@
-# Auto-Discovered Direct Company Career Sites + Open-Web Jobs (2026-12-29 12:01)
+# Auto-Discovered Direct Company Career Sites + Open-Web Jobs (2026-12-30 11:35)
 # Chennai & Remote | 0-3 yrs | AI Automation, Data/BI & Implementation
 
 # [Greenhouse | Chennai, India] Komodo Health - Implementations Operations Specialist
@@ -27,17 +27,17 @@ https://jobs.ashbyhq.com/ElevenLabs/d16a7ad6-ffbd-4655-8716-4872263f99ce
 https://jobs.ashbyhq.com/ElevenLabs/ce3d5a59-fb8c-482b-bc3f-60e44576c5e0
 # [Ashby | Remote] ElevenLabs - Full-Stack Engineer (Backend Leaning) - Payments Engineering
 https://jobs.ashbyhq.com/ElevenLabs/e4e0450f-d139-4f8e-b210-2f326a680d90
-# [Linkedin | Chennai, Tamil Nadu, India] MagickTech Pvt Ltd - AI Engineer – AI/ML & Computer Vision
-https://www.linkedin.com/jobs/view/4506141735
-# [LinkedIn | Chennai, Tamil Nadu, India] Husky Technologies - Data Analyst - Cloud (Development Engineering)- Husky (India),Chennai
-https://in.linkedin.com/jobs/view/data-analyst-cloud-development-engineering-husky-india-chennai-at-husky-technologies-4505866902
-# [LinkedIn | Chennai, Tamil Nadu, India] Aptiv - Analytics and Visualization Specialist
-https://in.linkedin.com/jobs/view/analytics-and-visualization-specialist-at-aptiv-4495177658
-# [LinkedIn | Chennai, Tamil Nadu, India] FE fundinfo - Data Analyst
-https://in.linkedin.com/jobs/view/data-analyst-at-fe-fundinfo-4506897950
-# [LinkedIn | Chennai, Tamil Nadu, India] Flexiple - AI Engineer – Healthcare & RCM
-https://in.linkedin.com/jobs/view/ai-engineer-%E2%80%93-healthcare-rcm-at-flexiple-4506364157
-# [LinkedIn | Chennai, Tamil Nadu, India] GRUNDFOS - CBS CSU Associate AI Engineer
-https://in.linkedin.com/jobs/view/cbs-csu-associate-ai-engineer-at-grundfos-4482866225
-# [LinkedIn | Chennai, Tamil Nadu, India] Guidehouse - Data Analyst
-https://in.linkedin.com/jobs/view/data-analyst-at-guidehouse-4498525491
+# [LinkedIn | Chennai, Tamil Nadu, India] Cognizant - Workday Integrations/Studio Consulting (Global Delivery Center)
+https://in.linkedin.com/jobs/view/workday-integrations-studio-consulting-global-delivery-center-at-cognizant-4336565356
+# [Ashby | Remote] ElevenLabs - Full-Stack Engineer - Creative Agents 
+https://jobs.ashbyhq.com/ElevenLabs/35813150-a851-4821-b732-a037b4e6c4fe
+# [Ashby | Remote] ElevenLabs - Account Executive - Enterprise - Healthcare
+https://jobs.ashbyhq.com/ElevenLabs/c90159fa-8577-4213-b5b3-356051742c67
+# [Remotive | Worldwide] Fluence International, Inc. - Full-Stack Developer
+https://remotive.com/remote-jobs/software-development/full-stack-developer-2091165
+# [Greenhouse | Remote, Poland] GitLab - Backend Engineer, Trusted Agentic Development
+https://job-boards.greenhouse.io/gitlab/jobs/8935315002
+# [Greenhouse | Remote, Poland] GitLab - Intermediate Backend Engineer
+https://job-boards.greenhouse.io/gitlab/jobs/8955478002
+# [Greenhouse | Remote, Poland] GitLab - Intermediate Backend Engineer, Pipeline Authoring
+https://job-boards.greenhouse.io/gitlab/jobs/8773028002
