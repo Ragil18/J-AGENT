@@ -1,8 +1,6 @@
-# Auto-Discovered Direct Company Career Sites + Open-Web Jobs (2026-12-30 11:35)
+# Auto-Discovered Direct Company Career Sites + Open-Web Jobs (2026-12-31 11:58)
 # Chennai & Remote | 0-3 yrs | AI Automation, Data/BI & Implementation
 
-# [Greenhouse | Chennai, India] Komodo Health - Implementations Operations Specialist
-https://job-boards.greenhouse.io/komodohealth/jobs/8725146002
 # [Company Career Site (SmartRecruiters) | Chennai, in] NielsenIQ - Expert (Azure Data Factory, Fabric and SQL preferred)
 https://jobs.smartrecruiters.com/NielsenIQ/744000159616179
 # [Company Career Site (SmartRecruiters) | Chennai, in] Sutherland - Forward Deployed Engineer (FDE) - L3
@@ -15,6 +13,8 @@ https://jobs.lever.co/includedhealth/9b76562f-8355-4d20-8e15-48feefe1ce93
 https://jobs.ashbyhq.com/supabase/3b5d54ca-741b-45ac-bd3f-31605a0d3541
 # [Ashby | Remote, Global] Supabase - Software Engineer - AI Tooling
 https://jobs.ashbyhq.com/supabase/0055f731-cffa-4c74-9c00-8abfa579873d
+# [Jobicy Startup | Remote (APAC)] WIN Home Inspection - Software Engineer- Agentic AI & Integrations
+https://jobicy.com/jobs/173681-software-engineer-agentic-ai-integrations-2
 # [Greenhouse | Remote - Brazil; Sao Paulo, Brazil] Databricks - Associate Forward Deployed Engineer
 https://databricks.com/company/careers/open-positions/job?gh_jid=8686204002
 # [Greenhouse | Remote - Brazil; Sao Paulo, Brazil] Databricks - Forward Deployed Engineer
@@ -27,17 +27,17 @@ https://jobs.ashbyhq.com/ElevenLabs/d16a7ad6-ffbd-4655-8716-4872263f99ce
 https://jobs.ashbyhq.com/ElevenLabs/ce3d5a59-fb8c-482b-bc3f-60e44576c5e0
 # [Ashby | Remote] ElevenLabs - Full-Stack Engineer (Backend Leaning) - Payments Engineering
 https://jobs.ashbyhq.com/ElevenLabs/e4e0450f-d139-4f8e-b210-2f326a680d90
-# [LinkedIn | Chennai, Tamil Nadu, India] Cognizant - Workday Integrations/Studio Consulting (Global Delivery Center)
-https://in.linkedin.com/jobs/view/workday-integrations-studio-consulting-global-delivery-center-at-cognizant-4336565356
-# [Ashby | Remote] ElevenLabs - Full-Stack Engineer - Creative Agents 
-https://jobs.ashbyhq.com/ElevenLabs/35813150-a851-4821-b732-a037b4e6c4fe
-# [Ashby | Remote] ElevenLabs - Account Executive - Enterprise - Healthcare
-https://jobs.ashbyhq.com/ElevenLabs/c90159fa-8577-4213-b5b3-356051742c67
-# [Remotive | Worldwide] Fluence International, Inc. - Full-Stack Developer
-https://remotive.com/remote-jobs/software-development/full-stack-developer-2091165
-# [Greenhouse | Remote, Poland] GitLab - Backend Engineer, Trusted Agentic Development
-https://job-boards.greenhouse.io/gitlab/jobs/8935315002
-# [Greenhouse | Remote, Poland] GitLab - Intermediate Backend Engineer
-https://job-boards.greenhouse.io/gitlab/jobs/8955478002
-# [Greenhouse | Remote, Poland] GitLab - Intermediate Backend Engineer, Pipeline Authoring
-https://job-boards.greenhouse.io/gitlab/jobs/8773028002
+# [LinkedIn | Chennai, Tamil Nadu, India] UPS - Associate Data Analyst – Looker, PowerBI, DAX, SQL, Python, R, SSAS, C#, .NET, GCP
+https://in.linkedin.com/jobs/view/associate-data-analyst-%E2%80%93-looker-powerbi-dax-sql-python-r-ssas-c%23-net-gcp-at-ups-4323144478
+# [LinkedIn | Chennai, Tamil Nadu, India] Husky Technologies - Data Analyst - Cloud (Development Engineering)- Husky (India),Chennai
+https://in.linkedin.com/jobs/view/data-analyst-cloud-development-engineering-husky-india-chennai-at-husky-technologies-4506721265
+# [LinkedIn | Chennai, Tamil Nadu, India] U.S. Bank - Fraud Data Analyst - Performance & Strategic Analytics
+https://in.linkedin.com/jobs/view/fraud-data-analyst-performance-strategic-analytics-at-u-s-bank-4507069076
+# [LinkedIn | Chennai, Tamil Nadu, India] Guidehouse - Data Analyst
+https://in.linkedin.com/jobs/view/data-analyst-at-guidehouse-4498525491
+# [LinkedIn | Chennai, Tamil Nadu, India] U.S. Bank - Fraud Data Analyst - Authentication Strategy
+https://in.linkedin.com/jobs/view/fraud-data-analyst-authentication-strategy-at-u-s-bank-4507049882
+# [Linkedin | Chennai, Tamil Nadu, India] ASSA ABLOY Group - SAP S/4 HANA Application Expert - Operations
+https://www.linkedin.com/jobs/view/4491158385
+# [Linkedin | Chennai, Tamil Nadu, India] Cognizant - Workday Integrations/Studio Consulting (Global Delivery Center)
+https://www.linkedin.com/jobs/view/4336565356
