@@ -1,4 +1,4 @@
-# Auto-Discovered Direct Company Career Sites + Open-Web Jobs (2027-01-01 12:13)
+# Auto-Discovered Direct Company Career Sites + Open-Web Jobs (2027-01-02 11:07)
 # Chennai & Remote | 0-3 yrs | AI Automation, Data/BI & Implementation
 
 # [Company Career Site (SmartRecruiters) | Chennai, in] NielsenIQ - Expert (Azure Data Factory, Fabric and SQL preferred)
@@ -9,8 +9,6 @@ https://jobs.smartrecruiters.com/NielsenIQ/744000169518318
 https://jobs.smartrecruiters.com/Sutherland/744000168890109
 # [Company Career Site (SmartRecruiters) | Chennai, in] Sutherland - Machine Learning  Developer
 https://jobs.smartrecruiters.com/Sutherland/744000167123650
-# [Lever | Remote] Included Health - Analyst, Client Analytics
-https://jobs.lever.co/includedhealth/9b76562f-8355-4d20-8e15-48feefe1ce93
 # [Ashby | Remote, Global] Supabase - AI Platform Engineer
 https://jobs.ashbyhq.com/supabase/3b5d54ca-741b-45ac-bd3f-31605a0d3541
 # [Ashby | Remote, Global] Supabase - Software Engineer - AI Tooling
@@ -27,17 +25,19 @@ https://jobs.ashbyhq.com/ElevenLabs/d16a7ad6-ffbd-4655-8716-4872263f99ce
 https://jobs.ashbyhq.com/ElevenLabs/35813150-a851-4821-b732-a037b4e6c4fe
 # [Ashby | Remote] ElevenLabs - Account Executive - Enterprise - Healthcare
 https://jobs.ashbyhq.com/ElevenLabs/c90159fa-8577-4213-b5b3-356051742c67
-# [Linkedin | Chennai, Tamil Nadu, India] Husky Technologies - Data Analyst - Cloud (Development Engineering)- Husky (India),Chennai
-https://www.linkedin.com/jobs/view/4506783571
-# [Linkedin | Chennai, Tamil Nadu, India] U.S. Bank - Fraud Data Analyst - Performance & Strategic Analytics
-https://www.linkedin.com/jobs/view/4507069076
-# [Linkedin | Chennai, Tamil Nadu, India] Lorven Technologies Inc. - Gen AI Engineer
-https://www.linkedin.com/jobs/view/4482915982
-# [Linkedin | Chennai, Tamil Nadu, India] U.S. Bank - Fraud Data Analyst - Authentication Strategy
-https://www.linkedin.com/jobs/view/4507049882
-# [LinkedIn | Coimbatore, Tamil Nadu, India (Remote)] VMax Wellness - QA Automation Engineer - Onsite
-https://in.linkedin.com/jobs/view/qa-automation-engineer-onsite-at-vmax-wellness-4506288738
-# [Linkedin | Chennai, Tamil Nadu, India] ACV Auctions - Machine Learning Engineer IV, Data
-https://www.linkedin.com/jobs/view/4498060972
-# [Linkedin | Chennai, Tamil Nadu, India] UPS - Data & Business Intelligence Analyst
-https://www.linkedin.com/jobs/view/4262162747
+# [Greenhouse | Remote, Poland] GitLab - Backend Engineer, Trusted Agentic Development
+https://job-boards.greenhouse.io/gitlab/jobs/8935315002
+# [LinkedIn | Chennai, Tamil Nadu, India] Embark - AI Engineer
+https://in.linkedin.com/jobs/view/ai-engineer-at-embark-4507582708
+# [LinkedIn | Chennai, Tamil Nadu, India] Lorven Technologies Inc. - Gen AI Engineer
+https://in.linkedin.com/jobs/view/gen-ai-engineer-at-lorven-technologies-inc-4482915982
+# [LinkedIn | Chennai, Tamil Nadu, India] ACV Auctions - Machine Learning Engineer IV, Data
+https://in.linkedin.com/jobs/view/machine-learning-engineer-iv-data-at-acv-auctions-4498060972
+# [LinkedIn | Chennai, Tamil Nadu, India] Zocket - FORWARD DEPLOYED ENGINEER
+https://in.linkedin.com/jobs/view/forward-deployed-engineer-at-zocket-4506296677
+# [Greenhouse | Remote, Israel] GitLab - Intermediate Backend Engineer
+https://job-boards.greenhouse.io/gitlab/jobs/8973111002
+# [Greenhouse | Remote, Poland] GitLab - Intermediate Backend Engineer, Pipeline Authoring
+https://job-boards.greenhouse.io/gitlab/jobs/8773028002
+# [Ashby | Remote] PostHog - Data Scientist (Sales)
+https://jobs.ashbyhq.com/PostHog/f154781c-0777-4374-8108-5140de5f3871
